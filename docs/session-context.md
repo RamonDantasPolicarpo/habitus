@@ -4,7 +4,7 @@ Persistent handoff between sessions. Keep this file updated after major mileston
 
 ## Current State
 
-- **Phase:** Session 3 of cleanroom reverse engineering complete (Timer, Tasks, Journal/Notes, Reminders, Quit/Since in `.scratch/re-hellohabit/spec.md`). Ready for Session 4 (Settings, Views/Tags, Health Connect, Export/Backup).
+- **Phase:** Cleanroom reverse engineering complete (Sessions 1–4 in `.scratch/re-hellohabit/spec.md`). Ready for architecture/ticketing (`/to-tickets` or `/plan`) and Android project scaffolding when the user confirms.
 - **Implementation status:** Not started (awaiting explicit user confirmation before any code implementation).
 
 ## Decisions Made

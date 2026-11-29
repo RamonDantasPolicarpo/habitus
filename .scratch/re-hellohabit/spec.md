@@ -98,8 +98,33 @@ Target: `com.studio.hellohabit` (v3.6.2, versionCode 581, minSdk 28, targetSdk 3
 ### 4. Quit / Since Habits (`8_quit_mobile.png`)
 - `TrackingType.SINCE`: live elapsed counter (`Xd, Xh, Xm, Xs`), milestone progress bar, `⊘` badge, and reset `↻` action (`lastResetDateMillis`, `milestoneDurationMillis`).
 
-## Next Sessions
-- **Session 4:** Settings, Custom Views/Tags, Health Connect, Export/Backup, and remaining parity details.
+---
+
+## Session 4 — Settings, Custom Views, Health Connect & Security
+
+### 1. Views & List Customization (`SettingsController`, `TrackController`)
+- **Built-in views:** `Today View`, `All Habits`, `All Tasks`, plus user-created **Custom Views** (`customViewMap`, `customViewOrder`) and configurable `defaultViewId`.
+- **Per-view completion modes:** `ordered` (keep in place), `bottom` (move completed to bottom), `hidden` (hide completed).
+- **Per-view custom ordering** (`viewOrderMap`) and **per-habit increment step** (`trackerIncrementAmountMap`, e.g., +1, +250, +5).
+- **Color overrides:** Per-habit light color + dark-mode color override (`trackerDarkModeColorMap`).
+
+### 2. Preferences & Security
+- **Appearance:** `System`, `Light Mode`, `Dark Mode`.
+- **Calendar:** Configurable `startDayOfWeek` (affects week strip, calendar grid, and heatmap rows).
+- **Localization:** Optional `localeCode` override.
+- **App Lock:** Biometric / Fingerprint / Device Credential support (`USE_BIOMETRIC`, `USE_FINGERPRINT`).
+
+### 3. Health Connect (`7_health_mobile.png`)
+- Auto-synced habits (`TrackingType.HEALTH_CONNECT`) for steps, hours standing, distance/walk, workout minutes, flights climbed, calories burned, and body weight.
+- Cards display a sync `↻` action button instead of `+` and strike through the habit pill when the daily goal is met.
+
+### 4. Habitus Sync & Backup (Replacing Hello Habit Cloud)
+- No Firebase/RevenueCat/paywall: all features unlocked.
+- Automatic sync via Google Drive `appDataFolder` (ADR-0001) + manual local JSON export/import.
+
+## Next Phase
+- Decide Android `applicationId` / package name.
+- Convert `.scratch/re-hellohabit/spec.md` into implementation tickets (`/to-tickets`) and scaffold the Kotlin + Jetpack Compose project at repo root upon explicit user confirmation.
 - **Session 2:** GitHub-style activity heatmap, calendar, and metrics (`HabitReportDrawing`, `HabitReportGridLayout`, `HabitReportHistory`, `HabitReportProgress`, onboarding screenshots).
 - **Session 3:** Timers, tasks, journal/notes, reminders, and quit/since mechanics.
 - **Session 4:** Settings, export/backup, and remaining parity details.
