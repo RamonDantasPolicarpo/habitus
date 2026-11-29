@@ -123,7 +123,8 @@ fun SettingsScreen(
     onConnectGoogle: (() -> Unit)? = null,
     onDisconnectGoogle: (() -> Unit)? = null,
     onSyncNow: (() -> Unit)? = null,
-    onLanguageSelected: ((AppLanguage) -> Unit)? = null
+    onLanguageSelected: ((AppLanguage) -> Unit)? = null,
+    onHapticToggled: ((Boolean) -> Unit)? = null
 ) {
     val strings = LocalHabitusStrings.current
     val exportLauncher = rememberLauncherForActivityResult(
@@ -264,6 +265,35 @@ fun SettingsScreen(
                             }
                         }
                     }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = strings.hapticTitle,
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        Text(
+                            text = strings.hapticSubtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = settings.hapticEnabled,
+                        onCheckedChange = { onHapticToggled?.invoke(it) },
+                        colors = SwitchDefaults.colors(
+                            uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                            uncheckedBorderColor = MaterialTheme.colorScheme.outline
+                        )
+                    )
                 }
             }
 

@@ -1,5 +1,9 @@
 package dev.ramondantas.habitus.ui.tracker
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -44,8 +48,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -65,6 +72,7 @@ import dev.ramondantas.habitus.ui.tasks.TaskEditorDialog
 import dev.ramondantas.habitus.ui.tasks.TasksSection
 import dev.ramondantas.habitus.ui.tasks.TasksViewModel
 import dev.ramondantas.habitus.ui.theme.HabitusIcons
+import dev.ramondantas.habitus.ui.theme.LocalHabitusHapticEnabled
 import dev.ramondantas.habitus.ui.theme.LocalHabitusStrings
 import dev.ramondantas.habitus.ui.theme.builtInViewLabel
 import dev.ramondantas.habitus.ui.theme.formatUnit
@@ -551,9 +559,16 @@ private fun HabitCard(
     onClick: () -> Unit
 ) {
     val strings = LocalHabitusStrings.current
+    val haptic = LocalHapticFeedback.current
+    val hapticEnabled = LocalHabitusHapticEnabled.current
     val habitColor = Color(item.habit.colorArgb)
     val pillTextColor = if (habitColor.luminance() > 0.5f) Color(0xFF0F172A) else Color.White
     val segments = (item.targetAmount / item.habit.incrementStep.coerceAtLeast(1)).coerceIn(1, 12)
+    val animatedFraction by animateFloatAsState(
+        targetValue = item.fraction,
+        animationSpec = tween(durationMillis = 260),
+        label = "habit_card_fraction"
+    )
 
     Surface(
         modifier = Modifier
@@ -565,11 +580,11 @@ private fun HabitCard(
         color = MaterialTheme.colorScheme.surface
     ) {
         Box(modifier = Modifier.fillMaxWidth().height(72.dp)) {
-            if (item.fraction > 0f) {
+            if (animatedFraction > 0f) {
                 Box(
                     modifier = Modifier
                         .fillMaxHeight()
-                        .fillMaxWidth(item.fraction)
+                        .fillMaxWidth(animatedFraction)
                         .background(habitColor.copy(alpha = 0.14f))
                 )
             }
@@ -623,12 +638,17 @@ private fun HabitCard(
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     SegmentedProgressButton(
-                        fraction = item.fraction,
+                        fraction = animatedFraction,
                         segments = segments,
                         completed = item.isCompleted,
                         accentColor = habitColor,
                         iconTint = pillTextColor,
-                        onClick = onIncrement
+                        onClick = {
+                            if (hapticEnabled) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
+                            onIncrement()
+                        }
                     )
                 }
             }
@@ -638,7 +658,19 @@ private fun HabitCard(
 
 @Composable
 private fun StreakBadge(streak: Int, accentColor: Color, active: Boolean) {
+    var previousStreak by remember { mutableStateOf(streak) }
+    val pulseScale = remember { Animatable(1f) }
+
+    LaunchedEffect(streak) {
+        if (streak > previousStreak) {
+            pulseScale.animateTo(1.18f, animationSpec = tween(110))
+            pulseScale.animateTo(1f, animationSpec = tween(160))
+        }
+        previousStreak = streak
+    }
+
     Surface(
+        modifier = Modifier.scale(pulseScale.value),
         shape = RoundedCornerShape(8.dp),
         color = MaterialTheme.colorScheme.surfaceVariant
     ) {

@@ -39,6 +39,13 @@ Persistent handoff between sessions. Keep this file updated after major mileston
   - **Tracker Header:** Individual tonal squircle buttons (`38dp`, `12dp` radius, `surfaceVariant`) for View Menu, Reports, and Timer.
   - **Progress Ring:** Reusable `PathMeasure`-based segmented rounded-square border (`N = target / step`, capped at 12 visual segments for large targets) shared between the habit card `+` button and `HabitDetailScreen` central counter.
 
+- **MVP Refinement Package (`v0.1.0-mvp`, defined via `/grill-me`):**
+  - **App Icon & Splash:** Use updated `Logo Habitus.svg` (`#131313` background + emerald `#10B981` H + 2x2 grid) scaled cleanly for adaptive icon safe zone and splash screen.
+  - **Optional Haptics:** Subtle haptic feedback only when logging a habit entry, toggleable in Settings (`hapticEnabled`, default `true`).
+  - **Lightweight Animations:** Short `Crossfade` between tabs/detail screen, `animateFloatAsState` on card fill & segmented progress, subtle scale pulse on `🔥` streak badge when streak increases, and `animateItem()` on History list deletion.
+  - **Destructive Confirmations:** Confirmation dialog for "Delete habit" and "Delete task"; direct deletion for individual History entries.
+  - **Release Prep:** `versionName = "0.1.0-mvp"` and request `POST_NOTIFICATIONS` (Android 13+) only when creating/enabling a reminder in Schedule.
+
 ## Open Decisions
 
 - **Future Features / Backlog:**

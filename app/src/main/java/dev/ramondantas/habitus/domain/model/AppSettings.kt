@@ -17,6 +17,7 @@ data class AppSettings(
     val theme: ThemePreference = ThemePreference.SYSTEM,
     val startDayOfWeek: DayOfWeek = DayOfWeek.SUNDAY,
     val appLockEnabled: Boolean = false,
+    val hapticEnabled: Boolean = true,
     val language: AppLanguage = AppLanguage.PT_BR,
     val updatedAtMillis: Long = System.currentTimeMillis()
 )

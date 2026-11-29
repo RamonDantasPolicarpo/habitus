@@ -38,6 +38,15 @@ class SettingsRepository(
         )
     }
 
+    fun setHapticEnabled(enabled: Boolean) {
+        persist(
+            _settings.value.copy(
+                hapticEnabled = enabled,
+                updatedAtMillis = System.currentTimeMillis()
+            )
+        )
+    }
+
     fun setLanguage(language: AppLanguage) {
         persist(
             _settings.value.copy(
@@ -59,6 +68,7 @@ class SettingsRepository(
             ?.let { raw -> runCatching { DayOfWeek.valueOf(raw) }.getOrNull() }
             ?: DayOfWeek.SUNDAY
         val appLockEnabled = prefs.getBoolean(KEY_APP_LOCK_ENABLED, false)
+        val hapticEnabled = prefs.getBoolean(KEY_HAPTIC_ENABLED, true)
         val language = prefs.getString(KEY_LANGUAGE, null)
             ?.let { raw -> runCatching { AppLanguage.valueOf(raw) }.getOrNull() }
             ?: AppLanguage.PT_BR
@@ -71,6 +81,7 @@ class SettingsRepository(
             theme = theme,
             startDayOfWeek = startDay,
             appLockEnabled = appLockEnabled,
+            hapticEnabled = hapticEnabled,
             language = language,
             updatedAtMillis = updatedAtMillis
         )
@@ -81,6 +92,7 @@ class SettingsRepository(
             .putString(KEY_THEME, updated.theme.name)
             .putString(KEY_START_DAY_OF_WEEK, updated.startDayOfWeek.name)
             .putBoolean(KEY_APP_LOCK_ENABLED, updated.appLockEnabled)
+            .putBoolean(KEY_HAPTIC_ENABLED, updated.hapticEnabled)
             .putString(KEY_LANGUAGE, updated.language.name)
             .putLong(KEY_UPDATED_AT_MILLIS, updated.updatedAtMillis)
             .apply()
@@ -92,6 +104,7 @@ class SettingsRepository(
         private const val KEY_THEME = "theme"
         private const val KEY_START_DAY_OF_WEEK = "start_day_of_week"
         private const val KEY_APP_LOCK_ENABLED = "app_lock_enabled"
+        private const val KEY_HAPTIC_ENABLED = "haptic_enabled"
         private const val KEY_LANGUAGE = "language"
         private const val KEY_UPDATED_AT_MILLIS = "updated_at_millis"
 

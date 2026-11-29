@@ -217,6 +217,7 @@ object JsonBackupSerializer {
         put("theme", settings.theme.name)
         put("startDayOfWeek", settings.startDayOfWeek.name)
         put("appLockEnabled", settings.appLockEnabled)
+        put("hapticEnabled", settings.hapticEnabled)
         put("language", settings.language.name)
         put("updatedAtMillis", settings.updatedAtMillis)
     }
@@ -225,6 +226,7 @@ object JsonBackupSerializer {
         theme = enumOrDefault(obj.optNullableString("theme"), ThemePreference.SYSTEM),
         startDayOfWeek = enumOrDefault(obj.optNullableString("startDayOfWeek"), DayOfWeek.SUNDAY),
         appLockEnabled = obj.optBoolean("appLockEnabled", false),
+        hapticEnabled = obj.optBoolean("hapticEnabled", true),
         language = enumOrDefault(obj.optNullableString("language"), AppLanguage.PT_BR),
         updatedAtMillis = obj.optNullableLong("updatedAtMillis") ?: System.currentTimeMillis()
     )

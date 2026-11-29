@@ -3,6 +3,8 @@ package dev.ramondantas.habitus.ui
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -64,6 +66,7 @@ import dev.ramondantas.habitus.ui.settings.SettingsScreen
 import dev.ramondantas.habitus.ui.tasks.TasksViewModel
 import dev.ramondantas.habitus.ui.theme.HabitusIcons
 import dev.ramondantas.habitus.ui.theme.HabitusTheme
+import dev.ramondantas.habitus.ui.theme.LocalHabitusHapticEnabled
 import dev.ramondantas.habitus.ui.theme.LocalHabitusStrings
 import dev.ramondantas.habitus.ui.theme.stringsFor
 import dev.ramondantas.habitus.ui.timer.TimerScreen
@@ -115,7 +118,10 @@ fun HabitusApp(
     }
 
     HabitusTheme(darkTheme = useDarkTheme) {
-        CompositionLocalProvider(LocalHabitusStrings provides stringsFor(settings.language)) {
+        CompositionLocalProvider(
+            LocalHabitusStrings provides stringsFor(settings.language),
+            LocalHabitusHapticEnabled provides settings.hapticEnabled
+        ) {
             val strings = LocalHabitusStrings.current
             val context = LocalContext.current
         var isUnlocked by rememberSaveable { mutableStateOf(!settings.appLockEnabled) }
@@ -239,7 +245,12 @@ fun HabitusApp(
                     .fillMaxSize()
                     .padding(innerPadding)
             ) {
-                when (selectedTab) {
+                Crossfade(
+                    targetState = selectedTab,
+                    animationSpec = tween(durationMillis = 180),
+                    label = "tab_crossfade"
+                ) { tab ->
+                when (tab) {
                     HabitusTab.Tracker -> TrackerScreen(
                         viewModel = trackerViewModel,
                         tasksViewModel = tasksViewModel,
@@ -255,6 +266,7 @@ fun HabitusApp(
                         onStartDaySelected = settingsRepository::setStartDayOfWeek,
                         onAppLockToggled = settingsRepository::setAppLockEnabled,
                         onLanguageSelected = settingsRepository::setLanguage,
+                        onHapticToggled = settingsRepository::setHapticEnabled,
                         onExportJson = {},
                         onImportJson = {},
                         statusMessage = settingsStatus,
@@ -305,6 +317,7 @@ fun HabitusApp(
                                         settingsRepository.setTheme(payload.settings.theme)
                                         settingsRepository.setStartDayOfWeek(payload.settings.startDayOfWeek)
                                         settingsRepository.setAppLockEnabled(payload.settings.appLockEnabled)
+                                        settingsRepository.setHapticEnabled(payload.settings.hapticEnabled)
                                         settingsRepository.setLanguage(payload.settings.language)
                                         "Backup imported (${payload.habits.size} habits, ${payload.tasks.size} tasks)"
                                     }.getOrElse { "Import failed: ${it.message}" }
@@ -312,6 +325,7 @@ fun HabitusApp(
                             }
                         }
                     )
+                }
                 }
             }
         }

@@ -56,6 +56,7 @@ fun TaskEditorDialog(
     }
     var repeatType by remember { mutableStateOf(initialTask?.repeatType ?: TaskRepeatType.NONE) }
     var selectedColor by remember { mutableLongStateOf(initialTask?.colorArgb ?: HabitusHabitPalette.first()) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
 
     val hasCustomDue = dueEpochDay != null && dueEpochDay != todayEpoch && dueEpochDay != tomorrowEpoch
 
@@ -169,7 +170,7 @@ fun TaskEditorDialog(
         dismissButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (initialTask != null && onDelete != null) {
-                    TextButton(onClick = onDelete) {
+                    TextButton(onClick = { showDeleteConfirm = true }) {
                         Text(
                             text = strings.delete,
                             color = MaterialTheme.colorScheme.error
@@ -201,4 +202,27 @@ fun TaskEditorDialog(
             }
         }
     )
+
+    if (showDeleteConfirm && onDelete != null) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text(strings.confirmDeleteTaskTitle) },
+            text = { Text(strings.confirmDeleteTaskMessage) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteConfirm = false
+                        onDelete()
+                    }
+                ) {
+                    Text(strings.delete, color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) {
+                    Text(strings.cancel)
+                }
+            }
+        )
+    }
 }

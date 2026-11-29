@@ -1,5 +1,7 @@
 package dev.ramondantas.habitus.ui.tracker
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -67,6 +69,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -82,6 +86,7 @@ import dev.ramondantas.habitus.domain.model.HabitEntry
 import dev.ramondantas.habitus.domain.model.HabitUnit
 import dev.ramondantas.habitus.domain.model.PeriodOverrideState
 import dev.ramondantas.habitus.ui.components.SegmentedProgressBorder
+import dev.ramondantas.habitus.ui.theme.LocalHabitusHapticEnabled
 import dev.ramondantas.habitus.ui.theme.LocalHabitusStrings
 import java.time.DayOfWeek
 import java.time.Instant
@@ -120,6 +125,9 @@ fun HabitDetailScreen(
     var menuExpanded by remember { mutableStateOf(false) }
     var editingEntry by remember { mutableStateOf<HabitEntry?>(null) }
     var showInsertDialog by remember { mutableStateOf(false) }
+    var showDeleteHabitConfirm by remember { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
+    val hapticEnabled = LocalHabitusHapticEnabled.current
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -198,7 +206,7 @@ fun HabitDetailScreen(
                                 text = { Text(strings.deleteHabit, color = MaterialTheme.colorScheme.error) },
                                 onClick = {
                                     menuExpanded = false
-                                    onDeleteHabit()
+                                    showDeleteHabitConfirm = true
                                 }
                             )
                         }
@@ -303,8 +311,34 @@ fun HabitDetailScreen(
             unitLabel = unitText,
             onDismiss = { showInsertDialog = false },
             onConfirm = { amount ->
+                if (hapticEnabled) {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                }
                 onInsertAmount(amount)
                 showInsertDialog = false
+            }
+        )
+    }
+
+    if (showDeleteHabitConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteHabitConfirm = false },
+            title = { Text(strings.confirmDeleteHabitTitle) },
+            text = { Text(strings.confirmDeleteHabitMessage) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteHabitConfirm = false
+                        onDeleteHabit()
+                    }
+                ) {
+                    Text(strings.delete, color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteHabitConfirm = false }) {
+                    Text(strings.cancel)
+                }
             }
         )
     }
@@ -453,6 +487,11 @@ private fun TrackTab(
             }
 
             val segments = (progress.targetAmount / habit.incrementStep.coerceAtLeast(1)).coerceIn(1, 12)
+            val animatedFraction by animateFloatAsState(
+                targetValue = progress.fraction,
+                animationSpec = tween(durationMillis = 260),
+                label = "detail_counter_fraction"
+            )
             Box(
                 modifier = Modifier
                     .size(144.dp)
@@ -461,7 +500,7 @@ private fun TrackTab(
                 contentAlignment = Alignment.Center
             ) {
                 SegmentedProgressBorder(
-                    fraction = progress.fraction,
+                    fraction = animatedFraction,
                     segments = segments,
                     activeColor = habitColor,
                     trackColor = MaterialTheme.colorScheme.outline,
@@ -496,11 +535,18 @@ private fun TrackTab(
                 }
             }
 
+            val haptic = LocalHapticFeedback.current
+            val hapticEnabled = LocalHabitusHapticEnabled.current
             Surface(
                 modifier = Modifier
                     .size(52.dp)
                     .clip(CircleShape)
-                    .clickable(onClick = onIncrement),
+                    .clickable(onClick = {
+                        if (hapticEnabled) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        }
+                        onIncrement()
+                    }),
                 shape = CircleShape,
                 color = habitColor
             ) {
@@ -1236,7 +1282,9 @@ private fun HistoryTab(
                 val dateLabel = LocalDate.ofEpochDay(entry.epochDay).format(dateFormatter)
                 val timeLabel = Instant.ofEpochMilli(entry.timestampMillis).atZone(zone).format(timeFormatter)
                 Surface(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateItem(),
                     shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.surface
                 ) {
