@@ -4,10 +4,10 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] User can switch between `Stopwatch` and `Countdown` modes and select a **Habit** in Focus
-- [ ] Timer runs accurately across backgrounding/screen-off and plays/notifies on countdown completion when enabled
-- [ ] Event log records `Start`, `Pause`, and `Resume` timestamps for the active session
-- [ ] Stopping or completing a session logs the elapsed duration as a **HabitEntry** on the focused **Habit**
-- [ ] Unit tests verify timer state transitions and duration-to-**HabitEntry** conversion
+- [x] User can switch between `Stopwatch` and `Countdown` modes and select a **Habit** in Focus
+- [x] Timer runs accurately across backgrounding/screen-off and plays/notifies on countdown completion when enabled
+- [x] Event log records `Start`, `Pause`, and `Resume` timestamps for the active session
+- [x] Stopping or completing a session logs the elapsed duration as a **HabitEntry** on the focused **Habit**
+- [x] Unit tests verify timer state transitions and duration-to-**HabitEntry** conversion
