@@ -4,10 +4,10 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Tapping the Reports icon opens Habit Reports with `Week`, `Month`, and `Year` views
-- [ ] `<`, `Today`, and `>` controls navigate periods and recalculate completion percentages
-- [ ] Each **Habit** card renders a 7-row rounded-square heatmap grid in the habit's color with intensity levels matching daily/period completion
-- [ ] Skipped/failed/empty states are visually distinct in the heatmap grid
-- [ ] Unit tests verify grid date alignment for different `startDayOfWeek` settings and intensity level mapping
+- [x] Tapping the Reports icon opens Habit Reports with `Week`, `Month`, and `Year` views
+- [x] `<`, `Today`, and `>` controls navigate periods and recalculate completion percentages
+- [x] Each **Habit** card renders a 7-row rounded-square heatmap grid in the habit's color with intensity levels matching daily/period completion
+- [x] Skipped/failed/empty states are visually distinct in the heatmap grid
+- [x] Unit tests verify grid date alignment for different `startDayOfWeek` settings and intensity level mapping
