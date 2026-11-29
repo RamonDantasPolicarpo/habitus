@@ -6,8 +6,10 @@ import androidx.lifecycle.viewModelScope
 import dev.ramondantas.habitus.data.repository.HabitRepository
 import dev.ramondantas.habitus.domain.model.Habit
 import dev.ramondantas.habitus.domain.model.HabitDayProgress
+import dev.ramondantas.habitus.domain.model.HabitEntry
 import dev.ramondantas.habitus.domain.model.PeriodOverrideState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -73,6 +75,27 @@ class TrackerViewModel(
     fun resetQuitHabit(habit: Habit) {
         viewModelScope.launch {
             repository.resetQuitHabit(habit)
+        }
+    }
+
+    fun observeEntriesForHabit(habitId: String): Flow<List<HabitEntry>> =
+        repository.observeEntriesForHabit(habitId)
+
+    fun updateEntryAmount(entry: HabitEntry, newAmount: Int) {
+        viewModelScope.launch {
+            repository.updateEntryAmount(entry, newAmount)
+        }
+    }
+
+    fun deleteEntry(entryId: String) {
+        viewModelScope.launch {
+            repository.deleteEntry(entryId)
+        }
+    }
+
+    fun deleteHabit(habit: Habit) {
+        viewModelScope.launch {
+            repository.deleteHabit(habit)
         }
     }
 

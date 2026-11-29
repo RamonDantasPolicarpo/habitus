@@ -91,8 +91,14 @@ interface HabitEntryDao {
     @Query("SELECT * FROM habit_entries WHERE deletedAtMillis IS NULL")
     fun observeAllActiveEntries(): Flow<List<HabitEntryEntity>>
 
+    @Query("SELECT * FROM habit_entries WHERE habitId = :habitId AND deletedAtMillis IS NULL ORDER BY epochDay DESC, timestampMillis DESC")
+    fun observeEntriesForHabit(habitId: String): Flow<List<HabitEntryEntity>>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entry: HabitEntryEntity)
+
+    @Query("UPDATE habit_entries SET deletedAtMillis = :deletedAtMillis WHERE id = :entryId")
+    suspend fun softDelete(entryId: String, deletedAtMillis: Long)
 }
 
 @Dao

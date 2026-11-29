@@ -31,6 +31,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,8 +46,10 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import dev.ramondantas.habitus.data.sync.SyncUiState
+import dev.ramondantas.habitus.domain.model.AppLanguage
 import dev.ramondantas.habitus.domain.model.AppSettings
 import dev.ramondantas.habitus.domain.model.ThemePreference
+import dev.ramondantas.habitus.ui.theme.LocalHabitusStrings
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.ZoneId
@@ -117,8 +120,10 @@ fun SettingsScreen(
     syncUiState: SyncUiState = SyncUiState(),
     onConnectGoogle: (() -> Unit)? = null,
     onDisconnectGoogle: (() -> Unit)? = null,
-    onSyncNow: (() -> Unit)? = null
+    onSyncNow: (() -> Unit)? = null,
+    onLanguageSelected: ((AppLanguage) -> Unit)? = null
 ) {
+    val strings = LocalHabitusStrings.current
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
@@ -147,20 +152,25 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(
-                text = "Settings",
+                text = strings.settingsTitle,
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold
             )
 
-            SettingsSectionCard(title = "Appearance") {
+            SettingsSectionCard(title = strings.appearanceSection) {
                 Text(
-                    text = "Theme",
+                    text = strings.themeLabel,
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                     ThemePreference.entries.forEachIndexed { index, option ->
+                        val label = when (option) {
+                            ThemePreference.SYSTEM -> strings.themeSystem
+                            ThemePreference.LIGHT -> strings.themeLight
+                            ThemePreference.DARK -> strings.themeDark
+                        }
                         SegmentedButton(
                             shape = SegmentedButtonDefaults.itemShape(
                                 index = index,
@@ -169,7 +179,30 @@ fun SettingsScreen(
                             onClick = { onThemeSelected(option) },
                             selected = settings.theme == option
                         ) {
-                            Text(text = option.label)
+                            Text(text = label)
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Text(
+                    text = strings.languageLabel,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    AppLanguage.entries.forEachIndexed { index, lang ->
+                        SegmentedButton(
+                            shape = SegmentedButtonDefaults.itemShape(
+                                index = index,
+                                count = AppLanguage.entries.size
+                            ),
+                            onClick = { onLanguageSelected?.invoke(lang) },
+                            selected = settings.language == lang
+                        ) {
+                            Text(text = lang.label)
                         }
                     }
                 }
@@ -183,13 +216,8 @@ fun SettingsScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Start day of week",
+                            text = strings.startWeekOn,
                             style = MaterialTheme.typography.bodyLarge
-                        )
-                        Text(
-                            text = "Used by weekly goals and calendar views",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Box {
@@ -218,7 +246,7 @@ fun SettingsScreen(
                 }
             }
 
-            SettingsSectionCard(title = "Security") {
+            SettingsSectionCard(title = strings.securitySection) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -226,27 +254,32 @@ fun SettingsScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "App Lock (Biometric)",
+                            text = strings.appLockTitle,
                             style = MaterialTheme.typography.bodyLarge
                         )
                         Text(
-                            text = "Require biometric or device credential on launch",
+                            text = strings.appLockSubtitle,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Switch(
                         checked = settings.appLockEnabled,
-                        onCheckedChange = onAppLockToggled
+                        onCheckedChange = onAppLockToggled,
+                        colors = SwitchDefaults.colors(
+                            uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                            uncheckedBorderColor = MaterialTheme.colorScheme.outline
+                        )
                     )
                 }
             }
 
-            SettingsSectionCard(title = "Google Drive Sync") {
+            SettingsSectionCard(title = strings.driveSyncSection) {
                 val email = syncUiState.accountEmail
                 if (email == null) {
                     Text(
-                        text = "Sync habits, entries, tasks, and notes across devices via hidden Drive appDataFolder.",
+                        text = strings.driveSyncDesc,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -255,11 +288,11 @@ fun SettingsScreen(
                         onClick = { onConnectGoogle?.invoke() },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Connect Google Account")
+                        Text(strings.connectGoogle)
                     }
                 } else {
                     Text(
-                        text = "Connected: $email",
+                        text = "${strings.connectedAs} $email",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium
                     )
@@ -267,8 +300,8 @@ fun SettingsScreen(
                         val formatted = Instant.ofEpochMilli(millis)
                             .atZone(ZoneId.systemDefault())
                             .format(DateTimeFormatter.ofPattern("MMM d, HH:mm"))
-                        "Last synced: $formatted"
-                    } ?: "Not synced yet"
+                        "${strings.lastSynced} $formatted"
+                    } ?: strings.notSyncedYet
                     Text(
                         text = lastSyncedLabel,
                         style = MaterialTheme.typography.bodySmall,
@@ -291,20 +324,20 @@ fun SettingsScreen(
                             enabled = !syncUiState.isSyncing,
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text(if (syncUiState.isSyncing) "Syncing..." else "Sync now")
+                            Text(if (syncUiState.isSyncing) strings.syncing else strings.syncNow)
                         }
                         OutlinedButton(
                             onClick = { onDisconnectGoogle?.invoke() },
                             enabled = !syncUiState.isSyncing,
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("Disconnect")
+                            Text(strings.disconnect)
                         }
                     }
                 }
             }
 
-            SettingsSectionCard(title = "Backup & Restore") {
+            SettingsSectionCard(title = strings.backupSection) {
                 Text(
                     text = "Export or restore all habits, entries, tasks, journal notes, and settings as JSON.",
                     style = MaterialTheme.typography.bodySmall,

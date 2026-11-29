@@ -19,6 +19,7 @@ import dev.ramondantas.habitus.domain.model.RepeatSchedule
 import dev.ramondantas.habitus.domain.model.TrackingType
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import java.time.DayOfWeek
 import java.time.LocalDate
 
@@ -104,6 +105,35 @@ class HabitRepository(
             amount = amount.coerceAtLeast(1)
         )
         habitEntryDao.upsert(entry.toEntity())
+    }
+
+    fun observeEntriesForHabit(habitId: String): Flow<List<HabitEntry>> {
+        return habitEntryDao.observeEntriesForHabit(habitId).map { list ->
+            list.map { it.toDomain() }
+        }
+    }
+
+    suspend fun updateEntryAmount(entry: HabitEntry, newAmount: Int) {
+        habitEntryDao.upsert(
+            entry.copy(
+                amount = newAmount.coerceAtLeast(1),
+                timestampMillis = System.currentTimeMillis()
+            ).toEntity()
+        )
+    }
+
+    suspend fun deleteEntry(entryId: String) {
+        habitEntryDao.softDelete(entryId, System.currentTimeMillis())
+    }
+
+    suspend fun deleteHabit(habit: Habit) {
+        val now = System.currentTimeMillis()
+        habitDao.upsert(
+            habit.copy(
+                deletedAtMillis = now,
+                updatedAtMillis = now
+            ).toEntity()
+        )
     }
 
     suspend fun setPeriodOverride(

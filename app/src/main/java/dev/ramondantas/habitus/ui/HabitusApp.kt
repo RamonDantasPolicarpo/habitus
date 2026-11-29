@@ -24,6 +24,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,6 +62,8 @@ import dev.ramondantas.habitus.ui.settings.BiometricLockHelper
 import dev.ramondantas.habitus.ui.settings.SettingsScreen
 import dev.ramondantas.habitus.ui.tasks.TasksViewModel
 import dev.ramondantas.habitus.ui.theme.HabitusTheme
+import dev.ramondantas.habitus.ui.theme.LocalHabitusStrings
+import dev.ramondantas.habitus.ui.theme.stringsFor
 import dev.ramondantas.habitus.ui.timer.TimerScreen
 import dev.ramondantas.habitus.ui.timer.TimerViewModel
 import dev.ramondantas.habitus.ui.tracker.TrackerScreen
@@ -110,7 +113,9 @@ fun HabitusApp(
     }
 
     HabitusTheme(darkTheme = useDarkTheme) {
-        val context = LocalContext.current
+        CompositionLocalProvider(LocalHabitusStrings provides stringsFor(settings.language)) {
+            val strings = LocalHabitusStrings.current
+            val context = LocalContext.current
         var isUnlocked by rememberSaveable { mutableStateOf(!settings.appLockEnabled) }
 
         LaunchedEffect(settings.appLockEnabled) {
@@ -143,7 +148,7 @@ fun HabitusApp(
                     }
                 }
             }
-            return@HabitusTheme
+            return@CompositionLocalProvider
         }
 
         var selectedTab by rememberSaveable { mutableStateOf(HabitusTab.Tracker) }
@@ -185,7 +190,7 @@ fun HabitusApp(
                 viewModel = reportsViewModel,
                 onClose = { showReports = false }
             )
-            return@HabitusTheme
+            return@CompositionLocalProvider
         }
 
         if (showTimer) {
@@ -193,18 +198,24 @@ fun HabitusApp(
                 viewModel = timerViewModel,
                 onClose = { showTimer = false }
             )
-            return@HabitusTheme
+            return@CompositionLocalProvider
         }
 
         Scaffold(
             bottomBar = {
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                     HabitusTab.entries.forEach { tab ->
+                        val tabLabel = when (tab) {
+                            HabitusTab.Tracker -> strings.tabTracker
+                            HabitusTab.Journal -> strings.tabJournal
+                            HabitusTab.Schedule -> strings.tabSchedule
+                            HabitusTab.Settings -> strings.tabSettings
+                        }
                         NavigationBarItem(
                             selected = selectedTab == tab,
                             onClick = { selectedTab = tab },
-                            icon = { Icon(imageVector = tab.icon, contentDescription = tab.label) },
-                            label = { Text(tab.label) }
+                            icon = { Icon(imageVector = tab.icon, contentDescription = tabLabel) },
+                            label = { Text(tabLabel) }
                         )
                     }
                 }
@@ -230,6 +241,7 @@ fun HabitusApp(
                         onThemeSelected = settingsRepository::setTheme,
                         onStartDaySelected = settingsRepository::setStartDayOfWeek,
                         onAppLockToggled = settingsRepository::setAppLockEnabled,
+                        onLanguageSelected = settingsRepository::setLanguage,
                         onExportJson = {},
                         onImportJson = {},
                         statusMessage = settingsStatus,
@@ -280,6 +292,7 @@ fun HabitusApp(
                                         settingsRepository.setTheme(payload.settings.theme)
                                         settingsRepository.setStartDayOfWeek(payload.settings.startDayOfWeek)
                                         settingsRepository.setAppLockEnabled(payload.settings.appLockEnabled)
+                                        settingsRepository.setLanguage(payload.settings.language)
                                         "Backup imported (${payload.habits.size} habits, ${payload.tasks.size} tasks)"
                                     }.getOrElse { "Import failed: ${it.message}" }
                                 }
@@ -288,6 +301,7 @@ fun HabitusApp(
                     )
                 }
             }
+        }
         }
     }
 }

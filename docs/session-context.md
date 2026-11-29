@@ -29,6 +29,10 @@ Persistent handoff between sessions. Keep this file updated after major mileston
 
 ## Open Decisions
 
+- **Visual Identity & UI Polish (Dedicated `/grill-me` after functional verification):**
+  - Replace bluish dark/light theme with neutral gray tones.
+  - Align progress ring shape on the habit action button (rounded-square segmented/ticked ring matching the button shape).
+  - Review overall UI consistency across screens.
 - **Widgets (Post-MVP):** Jetpack Glance vs `RemoteViews` (evaluate flexibility vs simplicity after MVP).
 - **GitHub Remote & Release Keystore Secrets:** Needed when configuring CI/CD.
 

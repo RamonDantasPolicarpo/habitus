@@ -16,6 +16,7 @@ import dev.ramondantas.habitus.domain.model.RepeatSchedule
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -36,9 +37,23 @@ class HabitProgressTest {
 
     private class FakeHabitEntryDao : HabitEntryDao {
         private val items = MutableStateFlow<List<HabitEntryEntity>>(emptyList())
-        override fun observeAllActiveEntries(): Flow<List<HabitEntryEntity>> = items
+        override fun observeAllActiveEntries(): Flow<List<HabitEntryEntity>> =
+            items.map { list -> list.filter { it.deletedAtMillis == null } }
+
+        override fun observeEntriesForHabit(habitId: String): Flow<List<HabitEntryEntity>> =
+            items.map { list ->
+                list.filter { it.habitId == habitId && it.deletedAtMillis == null }
+                    .sortedByDescending { it.epochDay }
+            }
+
         override suspend fun upsert(entry: HabitEntryEntity) {
             items.value = items.value.filterNot { it.id == entry.id } + entry
+        }
+
+        override suspend fun softDelete(entryId: String, deletedAtMillis: Long) {
+            items.value = items.value.map {
+                if (it.id == entryId) it.copy(deletedAtMillis = deletedAtMillis) else it
+            }
         }
     }
 
@@ -77,6 +92,18 @@ class HabitProgressTest {
         assertEquals(3, updated.loggedAmount)
         assertEquals(1, updated.activeStreak)
         assertTrue(updated.isCompleted)
+
+        val entries = repository.observeEntriesForHabit(habit.id).first()
+        assertEquals(2, entries.size)
+
+        repository.updateEntryAmount(entries.first(), newAmount = 5)
+        val afterEdit = repository.observeDayProgress(day).first().single()
+        assertEquals(7, afterEdit.loggedAmount)
+
+        repository.deleteEntry(entries.last().id)
+        val afterDelete = repository.observeDayProgress(day).first().single()
+        assertEquals(5, afterDelete.loggedAmount)
+        assertEquals(1, repository.observeEntriesForHabit(habit.id).first().size)
     }
 
     @Test

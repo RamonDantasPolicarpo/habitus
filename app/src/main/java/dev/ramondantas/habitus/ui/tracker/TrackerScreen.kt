@@ -74,6 +74,7 @@ import dev.ramondantas.habitus.domain.model.ViewTransform
 import dev.ramondantas.habitus.ui.tasks.TaskEditorDialog
 import dev.ramondantas.habitus.ui.tasks.TasksSection
 import dev.ramondantas.habitus.ui.tasks.TasksViewModel
+import dev.ramondantas.habitus.ui.theme.LocalHabitusStrings
 import dev.ramondantas.habitus.ui.views.ViewSwitcherDialog
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
@@ -104,6 +105,7 @@ fun TrackerScreen(
     }
 
     var editorHabit by remember { mutableStateOf<Habit?>(null) }
+    var selectedHabitId by remember { mutableStateOf<String?>(null) }
     var showCreateDialog by remember { mutableStateOf(false) }
     var showViewSwitcher by remember { mutableStateOf(false) }
     var activeBuiltInView by remember { mutableStateOf(BuiltInView.TODAY) }
@@ -115,12 +117,13 @@ fun TrackerScreen(
     val showAllTasks = activeCustomView == null && activeBuiltInView == BuiltInView.ALL_TASKS
     val showAllHabitsOnly = activeCustomView == null && activeBuiltInView == BuiltInView.ALL_HABITS
 
+    val strings = LocalHabitusStrings.current
     val today = LocalDate.now()
     val headerTitle = when {
         activeCustomView != null -> activeCustomView!!.name
         activeBuiltInView == BuiltInView.ALL_TASKS -> "All Tasks"
         activeBuiltInView == BuiltInView.ALL_HABITS -> "All Habits"
-        selectedDate == today -> "Today"
+        selectedDate == today -> strings.today
         else -> selectedDate.format(DateTimeFormatter.ofPattern("EEE, MMM d"))
     }
 
@@ -142,6 +145,39 @@ fun TrackerScreen(
     val rawTasks = if (showAllTasks) allTasks else dayTasks
     val displayedTasks = remember(rawTasks, effectiveMode) {
         ViewTransform.applyToTasks(rawTasks, effectiveMode)
+    }
+
+    val selectedHabitProgress = selectedHabitId?.let { id ->
+        habits.find { it.habit.id == id }
+    }
+    if (selectedHabitProgress != null) {
+        val habitEntries by viewModel.observeEntriesForHabit(selectedHabitProgress.habit.id)
+            .collectAsStateWithLifecycle(initialValue = emptyList())
+        HabitDetailScreen(
+            progress = selectedHabitProgress,
+            entries = habitEntries,
+            onBack = { selectedHabitId = null },
+            onIncrement = { viewModel.incrementHabit(selectedHabitProgress.habit) },
+            onEditHabit = { editorHabit = selectedHabitProgress.habit },
+            onDeleteHabit = {
+                viewModel.deleteHabit(selectedHabitProgress.habit)
+                selectedHabitId = null
+            },
+            onSetOverride = { state -> viewModel.setPeriodOverride(selectedHabitProgress.habit, state) },
+            onUpdateEntryAmount = { entry, newAmount -> viewModel.updateEntryAmount(entry, newAmount) },
+            onDeleteEntry = { entryId -> viewModel.deleteEntry(entryId) }
+        )
+        editorHabit?.let { editing ->
+            HabitEditorDialog(
+                initialHabit = editing,
+                onDismiss = { editorHabit = null },
+                onSave = { updated ->
+                    viewModel.saveHabit(updated)
+                    editorHabit = null
+                }
+            )
+        }
+        return
     }
 
     Scaffold(
@@ -190,7 +226,7 @@ fun TrackerScreen(
                     if (!showAllTasks && !showAllHabitsOnly) {
                         if (selectedDate != today) {
                             TextButton(onClick = viewModel::jumpToToday) {
-                                Text("Today")
+                                Text(strings.today)
                             }
                         }
                         IconButton(onClick = { viewModel.shiftWeek(-1) }) {
@@ -240,7 +276,7 @@ fun TrackerScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Habits",
+                                text = strings.habits,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -262,7 +298,7 @@ fun TrackerScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = "Tap + to create your first habit",
+                                    text = strings.emptyHabitsHint,
                                     style = MaterialTheme.typography.bodyLarge,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -283,8 +319,7 @@ fun TrackerScreen(
                                 HabitCard(
                                     item = item,
                                     onIncrement = { viewModel.incrementHabit(item.habit) },
-                                    onEdit = { editorHabit = item.habit },
-                                    onSetOverride = { state -> viewModel.setPeriodOverride(item.habit, state) }
+                                    onClick = { selectedHabitId = item.habit.id }
                                 )
                             }
                         }
@@ -452,18 +487,18 @@ private fun WeekStrip(
 private fun HabitCard(
     item: HabitDayProgress,
     onIncrement: () -> Unit,
-    onEdit: () -> Unit,
-    onSetOverride: (PeriodOverrideState?) -> Unit
+    onClick: () -> Unit
 ) {
+    val strings = LocalHabitusStrings.current
     val habitColor = Color(item.habit.colorArgb)
     val pillTextColor = if (habitColor.luminance() > 0.5f) Color(0xFF0F172A) else Color.White
-    var menuExpanded by remember { mutableStateOf(false) }
 
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .alpha(if (item.isScheduledOnDay && !item.isSkipped) 1f else 0.65f)
-            .clickable { menuExpanded = true },
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick),
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
@@ -513,8 +548,8 @@ private fun HabitCard(
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val statusText = when {
-                        item.isSkipped -> "Skipped"
-                        item.isFailed -> "Failed"
+                        item.isSkipped -> strings.skipped
+                        item.isFailed -> strings.failed
                         else -> "${item.loggedAmount} / ${item.habit.unit.format(item.targetAmount, item.habit.customUnitLabel)}"
                     }
                     Text(
@@ -529,42 +564,6 @@ private fun HabitCard(
                         accentColor = habitColor,
                         iconTint = pillTextColor,
                         onClick = onIncrement
-                    )
-                }
-            }
-
-            DropdownMenu(
-                expanded = menuExpanded,
-                onDismissRequest = { menuExpanded = false }
-            ) {
-                DropdownMenuItem(
-                    text = { Text("Edit habit") },
-                    onClick = {
-                        menuExpanded = false
-                        onEdit()
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text("Skip period") },
-                    onClick = {
-                        menuExpanded = false
-                        onSetOverride(PeriodOverrideState.SKIPPED)
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text("Mark failed") },
-                    onClick = {
-                        menuExpanded = false
-                        onSetOverride(PeriodOverrideState.FAILED)
-                    }
-                )
-                if (item.overrideState != null) {
-                    DropdownMenuItem(
-                        text = { Text("Clear status") },
-                        onClick = {
-                            menuExpanded = false
-                            onSetOverride(null)
-                        }
                     )
                 }
             }

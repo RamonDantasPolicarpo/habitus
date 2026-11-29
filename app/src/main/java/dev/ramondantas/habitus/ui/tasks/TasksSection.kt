@@ -158,6 +158,7 @@ private fun TaskCard(
         modifier = Modifier
             .fillMaxWidth()
             .alpha(if (task.isCompleted) 0.65f else 1f)
+            .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onEdit),
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,

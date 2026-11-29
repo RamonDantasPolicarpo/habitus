@@ -2,6 +2,7 @@ package dev.ramondantas.habitus.data.repository
 
 import android.content.Context
 import android.content.SharedPreferences
+import dev.ramondantas.habitus.domain.model.AppLanguage
 import dev.ramondantas.habitus.domain.model.AppSettings
 import dev.ramondantas.habitus.domain.model.ThemePreference
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,6 +38,15 @@ class SettingsRepository(
         )
     }
 
+    fun setLanguage(language: AppLanguage) {
+        persist(
+            _settings.value.copy(
+                language = language,
+                updatedAtMillis = System.currentTimeMillis()
+            )
+        )
+    }
+
     fun updateSettings(newSettings: AppSettings) {
         persist(newSettings)
     }
@@ -49,6 +59,9 @@ class SettingsRepository(
             ?.let { raw -> runCatching { DayOfWeek.valueOf(raw) }.getOrNull() }
             ?: DayOfWeek.SUNDAY
         val appLockEnabled = prefs.getBoolean(KEY_APP_LOCK_ENABLED, false)
+        val language = prefs.getString(KEY_LANGUAGE, null)
+            ?.let { raw -> runCatching { AppLanguage.valueOf(raw) }.getOrNull() }
+            ?: AppLanguage.PT_BR
         val updatedAtMillis = if (prefs.contains(KEY_UPDATED_AT_MILLIS)) {
             prefs.getLong(KEY_UPDATED_AT_MILLIS, 0L)
         } else {
@@ -58,6 +71,7 @@ class SettingsRepository(
             theme = theme,
             startDayOfWeek = startDay,
             appLockEnabled = appLockEnabled,
+            language = language,
             updatedAtMillis = updatedAtMillis
         )
     }
@@ -67,6 +81,7 @@ class SettingsRepository(
             .putString(KEY_THEME, updated.theme.name)
             .putString(KEY_START_DAY_OF_WEEK, updated.startDayOfWeek.name)
             .putBoolean(KEY_APP_LOCK_ENABLED, updated.appLockEnabled)
+            .putString(KEY_LANGUAGE, updated.language.name)
             .putLong(KEY_UPDATED_AT_MILLIS, updated.updatedAtMillis)
             .apply()
         _settings.value = updated
@@ -77,6 +92,7 @@ class SettingsRepository(
         private const val KEY_THEME = "theme"
         private const val KEY_START_DAY_OF_WEEK = "start_day_of_week"
         private const val KEY_APP_LOCK_ENABLED = "app_lock_enabled"
+        private const val KEY_LANGUAGE = "language"
         private const val KEY_UPDATED_AT_MILLIS = "updated_at_millis"
 
         fun create(context: Context): SettingsRepository {

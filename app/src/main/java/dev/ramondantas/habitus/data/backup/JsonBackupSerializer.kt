@@ -1,5 +1,6 @@
 package dev.ramondantas.habitus.data.backup
 
+import dev.ramondantas.habitus.domain.model.AppLanguage
 import dev.ramondantas.habitus.domain.model.AppSettings
 import dev.ramondantas.habitus.domain.model.DurationPeriod
 import dev.ramondantas.habitus.domain.model.GoalType
@@ -216,6 +217,7 @@ object JsonBackupSerializer {
         put("theme", settings.theme.name)
         put("startDayOfWeek", settings.startDayOfWeek.name)
         put("appLockEnabled", settings.appLockEnabled)
+        put("language", settings.language.name)
         put("updatedAtMillis", settings.updatedAtMillis)
     }
 
@@ -223,6 +225,7 @@ object JsonBackupSerializer {
         theme = enumOrDefault(obj.optNullableString("theme"), ThemePreference.SYSTEM),
         startDayOfWeek = enumOrDefault(obj.optNullableString("startDayOfWeek"), DayOfWeek.SUNDAY),
         appLockEnabled = obj.optBoolean("appLockEnabled", false),
+        language = enumOrDefault(obj.optNullableString("language"), AppLanguage.PT_BR),
         updatedAtMillis = obj.optNullableLong("updatedAtMillis") ?: System.currentTimeMillis()
     )
 

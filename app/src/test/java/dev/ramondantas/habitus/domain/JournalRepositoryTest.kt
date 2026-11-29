@@ -66,8 +66,20 @@ class JournalRepositoryTest {
         override fun observeAllActiveEntries(): Flow<List<HabitEntryEntity>> =
             entries.map { list -> list.filter { it.deletedAtMillis == null } }
 
+        override fun observeEntriesForHabit(habitId: String): Flow<List<HabitEntryEntity>> =
+            entries.map { list ->
+                list.filter { it.habitId == habitId && it.deletedAtMillis == null }
+                    .sortedByDescending { it.epochDay }
+            }
+
         override suspend fun upsert(entry: HabitEntryEntity) {
             entries.value = entries.value.filterNot { it.id == entry.id } + entry
+        }
+
+        override suspend fun softDelete(entryId: String, deletedAtMillis: Long) {
+            entries.value = entries.value.map {
+                if (it.id == entryId) it.copy(deletedAtMillis = deletedAtMillis) else it
+            }
         }
     }
 
