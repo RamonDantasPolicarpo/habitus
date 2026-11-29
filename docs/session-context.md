@@ -29,10 +29,12 @@ Persistent handoff between sessions. Keep this file updated after major mileston
 
 ## Open Decisions
 
-- **Visual Identity & UI Polish (Dedicated `/grill-me` after functional verification):**
+- **Visual Identity & UI Polish (Next: `/grill-me` before implementing):**
   - Replace bluish dark/light theme with neutral gray tones.
-  - Align progress ring shape on the habit action button (rounded-square segmented/ticked ring matching the button shape).
-  - Review overall UI consistency across screens.
+  - Proper segmented/ticked rounded-square progress ring (both on the habit card action button and on the `HabitDetailScreen` central counter box — replace simple `dashPathEffect` with real per-step segments).
+  - Complete PT-BR localization across all remaining screens/dialogs (Tasks, Journal, Schedule, Reports, Timer, HabitEditor, ViewSwitcher, Health Connect, etc. still have English strings).
+  - Audit and fix ripple clipping (`.clip(shape)` before `.clickable`) across all remaining clickable components (segmented buttons, chips, calendar cells, dialogs, bottom bar items, etc.).
+  - Review overall UI consistency and polish across all screens.
 - **Widgets (Post-MVP):** Jetpack Glance vs `RemoteViews` (evaluate flexibility vs simplicity after MVP).
 - **GitHub Remote & Release Keystore Secrets:** Needed when configuring CI/CD.
 
