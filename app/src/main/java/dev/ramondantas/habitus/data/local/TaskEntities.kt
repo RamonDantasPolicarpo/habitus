@@ -8,6 +8,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
+import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "tasks")
@@ -55,7 +56,7 @@ interface TaskDao {
     @Query("SELECT * FROM task_completions ORDER BY completedAtMillis DESC")
     fun observeCompletions(): Flow<List<TaskCompletionRecordEntity>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertTask(task: TaskEntity)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

@@ -10,6 +10,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
+import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "habits")
@@ -85,7 +86,7 @@ interface HabitDao {
     @Query("SELECT * FROM habits ORDER BY createdAtMillis ASC")
     fun observeAllHabitsIncludingDeleted(): Flow<List<HabitEntity>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsert(habit: HabitEntity)
 }
 
@@ -100,7 +101,7 @@ interface HabitEntryDao {
     @Query("SELECT * FROM habit_entries WHERE habitId = :habitId AND deletedAtMillis IS NULL ORDER BY epochDay DESC, timestampMillis DESC")
     fun observeEntriesForHabit(habitId: String): Flow<List<HabitEntryEntity>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsert(entry: HabitEntryEntity)
 
     @Query("UPDATE habit_entries SET deletedAtMillis = :deletedAtMillis WHERE id = :entryId")
