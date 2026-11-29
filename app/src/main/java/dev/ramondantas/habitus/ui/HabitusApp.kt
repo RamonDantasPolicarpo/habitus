@@ -24,11 +24,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.ramondantas.habitus.data.local.HabitusDatabase
+import dev.ramondantas.habitus.data.repository.CustomViewRepository
 import dev.ramondantas.habitus.data.repository.HabitRepository
+import dev.ramondantas.habitus.data.repository.JournalRepository
 import dev.ramondantas.habitus.data.repository.TaskRepository
+import dev.ramondantas.habitus.ui.journal.JournalScreen
+import dev.ramondantas.habitus.ui.journal.JournalViewModel
 import dev.ramondantas.habitus.ui.reports.ReportsScreen
 import dev.ramondantas.habitus.ui.reports.ReportsViewModel
 import dev.ramondantas.habitus.ui.tasks.TasksViewModel
+import dev.ramondantas.habitus.ui.timer.TimerScreen
+import dev.ramondantas.habitus.ui.timer.TimerViewModel
 import dev.ramondantas.habitus.ui.tracker.TrackerScreen
 import dev.ramondantas.habitus.ui.tracker.TrackerViewModel
 
@@ -43,10 +49,13 @@ enum class HabitusTab(val label: String, val icon: ImageVector) {
 fun HabitusApp(
     database: HabitusDatabase,
     habitRepository: HabitRepository,
-    taskRepository: TaskRepository
+    taskRepository: TaskRepository,
+    customViewRepository: CustomViewRepository,
+    journalRepository: JournalRepository
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(HabitusTab.Tracker) }
     var showReports by rememberSaveable { mutableStateOf(false) }
+    var showTimer by rememberSaveable { mutableStateOf(false) }
 
     val trackerViewModel: TrackerViewModel = viewModel(
         factory = TrackerViewModel.Factory(habitRepository)
@@ -61,11 +70,25 @@ fun HabitusApp(
             overrideDao = database.habitPeriodOverrideDao()
         )
     )
+    val timerViewModel: TimerViewModel = viewModel(
+        factory = TimerViewModel.Factory(habitRepository)
+    )
+    val journalViewModel: JournalViewModel = viewModel(
+        factory = JournalViewModel.Factory(journalRepository, habitRepository)
+    )
 
     if (showReports) {
         ReportsScreen(
             viewModel = reportsViewModel,
             onClose = { showReports = false }
+        )
+        return
+    }
+
+    if (showTimer) {
+        TimerScreen(
+            viewModel = timerViewModel,
+            onClose = { showTimer = false }
         )
         return
     }
@@ -93,9 +116,11 @@ fun HabitusApp(
                 HabitusTab.Tracker -> TrackerScreen(
                     viewModel = trackerViewModel,
                     tasksViewModel = tasksViewModel,
-                    onOpenReports = { showReports = true }
+                    customViewRepository = customViewRepository,
+                    onOpenReports = { showReports = true },
+                    onOpenTimer = { showTimer = true }
                 )
-                HabitusTab.Journal -> PlaceholderTab("Journal")
+                HabitusTab.Journal -> JournalScreen(viewModel = journalViewModel)
                 HabitusTab.Schedule -> PlaceholderTab("Schedule")
                 HabitusTab.Settings -> PlaceholderTab("Settings")
             }

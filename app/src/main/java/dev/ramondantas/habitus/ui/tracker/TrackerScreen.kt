@@ -28,6 +28,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
@@ -44,6 +46,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,14 +61,21 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.ramondantas.habitus.data.repository.CustomViewRepository
+import dev.ramondantas.habitus.domain.model.BuiltInView
+import dev.ramondantas.habitus.domain.model.CustomView
 import dev.ramondantas.habitus.domain.model.Habit
 import dev.ramondantas.habitus.domain.model.HabitDayProgress
 import dev.ramondantas.habitus.domain.model.PeriodOverrideState
 import dev.ramondantas.habitus.domain.model.TaskItem
 import dev.ramondantas.habitus.domain.model.TrackingType
+import dev.ramondantas.habitus.domain.model.ViewCompletionMode
+import dev.ramondantas.habitus.domain.model.ViewTransform
 import dev.ramondantas.habitus.ui.tasks.TaskEditorDialog
 import dev.ramondantas.habitus.ui.tasks.TasksSection
 import dev.ramondantas.habitus.ui.tasks.TasksViewModel
+import dev.ramondantas.habitus.ui.views.ViewSwitcherDialog
+import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -77,13 +87,17 @@ import java.util.Locale
 fun TrackerScreen(
     viewModel: TrackerViewModel,
     tasksViewModel: TasksViewModel,
+    customViewRepository: CustomViewRepository,
     onOpenReports: () -> Unit,
+    onOpenTimer: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val selectedDate by viewModel.selectedDate.collectAsStateWithLifecycle()
     val habits by viewModel.habits.collectAsStateWithLifecycle()
     val dayTasks by tasksViewModel.tasksForSelectedDate.collectAsStateWithLifecycle()
     val allTasks by tasksViewModel.allTasks.collectAsStateWithLifecycle()
+    val customViews by customViewRepository.observeViews().collectAsStateWithLifecycle(initialValue = emptyList())
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(selectedDate) {
         tasksViewModel.selectDate(selectedDate)
@@ -91,17 +105,43 @@ fun TrackerScreen(
 
     var editorHabit by remember { mutableStateOf<Habit?>(null) }
     var showCreateDialog by remember { mutableStateOf(false) }
-    var showAllTasks by remember { mutableStateOf(false) }
+    var showViewSwitcher by remember { mutableStateOf(false) }
+    var activeBuiltInView by remember { mutableStateOf(BuiltInView.TODAY) }
+    var activeCustomView by remember { mutableStateOf<CustomView?>(null) }
+    var activeCompletionMode by remember { mutableStateOf(ViewCompletionMode.ORDERED) }
     var showCreateTaskDialog by remember { mutableStateOf(false) }
     var editingTask by remember { mutableStateOf<TaskItem?>(null) }
 
+    val showAllTasks = activeCustomView == null && activeBuiltInView == BuiltInView.ALL_TASKS
+    val showAllHabitsOnly = activeCustomView == null && activeBuiltInView == BuiltInView.ALL_HABITS
+
     val today = LocalDate.now()
-    val headerTitle = if (showAllTasks) {
-        "All Tasks"
-    } else if (selectedDate == today) {
-        "Today"
-    } else {
-        selectedDate.format(DateTimeFormatter.ofPattern("EEE, MMM d"))
+    val headerTitle = when {
+        activeCustomView != null -> activeCustomView!!.name
+        activeBuiltInView == BuiltInView.ALL_TASKS -> "All Tasks"
+        activeBuiltInView == BuiltInView.ALL_HABITS -> "All Habits"
+        selectedDate == today -> "Today"
+        else -> selectedDate.format(DateTimeFormatter.ofPattern("EEE, MMM d"))
+    }
+
+    val availableTags = remember(habits) {
+        habits.flatMap { it.habit.tags }.toSet()
+    }
+    val tagsByHabitId = remember(habits) {
+        habits.associate { it.habit.id to it.habit.tags }
+    }
+    val effectiveMode = activeCustomView?.completionMode ?: activeCompletionMode
+    val displayedHabits = remember(habits, activeCustomView, effectiveMode) {
+        ViewTransform.applyToHabits(
+            items = habits,
+            tagsByHabitId = tagsByHabitId,
+            activeTags = activeCustomView?.filterTags ?: emptySet(),
+            completionMode = effectiveMode
+        )
+    }
+    val rawTasks = if (showAllTasks) allTasks else dayTasks
+    val displayedTasks = remember(rawTasks, effectiveMode) {
+        ViewTransform.applyToTasks(rawTasks, effectiveMode)
     }
 
     Scaffold(
@@ -134,6 +174,9 @@ fun TrackerScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { showViewSwitcher = true }) {
+                        Icon(Icons.Default.Menu, contentDescription = "Switch View")
+                    }
                     IconButton(onClick = onOpenReports) {
                         Icon(Icons.Default.BarChart, contentDescription = "Habit Reports")
                     }
@@ -144,12 +187,7 @@ fun TrackerScreen(
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    FilterChip(
-                        selected = showAllTasks,
-                        onClick = { showAllTasks = !showAllTasks },
-                        label = { Text("All Tasks") }
-                    )
-                    if (!showAllTasks) {
+                    if (!showAllTasks && !showAllHabitsOnly) {
                         if (selectedDate != today) {
                             TextButton(onClick = viewModel::jumpToToday) {
                                 Text("Today")
@@ -162,10 +200,13 @@ fun TrackerScreen(
                             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next week")
                         }
                     }
+                    IconButton(onClick = onOpenTimer) {
+                        Icon(Icons.Default.Timer, contentDescription = "Timer")
+                    }
                 }
             }
 
-            if (!showAllTasks) {
+            if (!showAllTasks && !showAllHabitsOnly) {
                 WeekStrip(
                     selectedDate = selectedDate,
                     today = today,
@@ -174,19 +215,19 @@ fun TrackerScreen(
                 Spacer(modifier = Modifier.height(12.dp))
             }
 
-            val visibleTasks = if (showAllTasks) allTasks else dayTasks
-
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 contentPadding = PaddingValues(bottom = 88.dp)
             ) {
-                item(key = "tasks_section") {
-                    TasksSection(
-                        tasks = visibleTasks,
-                        onToggleTask = { task -> tasksViewModel.toggleTaskCompletion(task) },
-                        onEditTask = { task -> editingTask = task },
-                        onAddTask = { showCreateTaskDialog = true }
-                    )
+                if (!showAllHabitsOnly) {
+                    item(key = "tasks_section") {
+                        TasksSection(
+                            tasks = displayedTasks,
+                            onToggleTask = { task -> tasksViewModel.toggleTaskCompletion(task) },
+                            onEditTask = { task -> editingTask = task },
+                            onAddTask = { showCreateTaskDialog = true }
+                        )
+                    }
                 }
 
                 if (!showAllTasks) {
@@ -205,14 +246,14 @@ fun TrackerScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                text = "${habits.count { it.isCompleted }}/${habits.size}",
+                                text = "${displayedHabits.count { it.isCompleted }}/${displayedHabits.size}",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
 
-                    if (habits.isEmpty()) {
+                    if (displayedHabits.isEmpty()) {
                         item(key = "habits_empty") {
                             Box(
                                 modifier = Modifier
@@ -228,7 +269,7 @@ fun TrackerScreen(
                             }
                         }
                     } else {
-                        items(habits, key = { it.habit.id }) { item ->
+                        items(displayedHabits, key = { it.habit.id }) { item ->
                             if (item.habit.trackingType == TrackingType.SINCE) {
                                 QuitHabitCard(
                                     name = item.habit.name,
@@ -251,6 +292,58 @@ fun TrackerScreen(
                 }
             }
         }
+    }
+
+    if (showViewSwitcher) {
+        ViewSwitcherDialog(
+            activeViewId = activeCustomView?.id ?: activeBuiltInView.id,
+            activeCompletionMode = effectiveMode,
+            customViews = customViews,
+            availableTags = availableTags,
+            onSelectBuiltInView = { view ->
+                activeCustomView = null
+                activeBuiltInView = view
+            },
+            onSelectCustomView = { view ->
+                activeCustomView = view
+                activeCompletionMode = view.completionMode
+            },
+            onChangeCompletionMode = { mode ->
+                activeCompletionMode = mode
+                activeCustomView?.let { cv ->
+                    val updated = cv.copy(completionMode = mode)
+                    activeCustomView = updated
+                    scope.launch { customViewRepository.saveView(updated) }
+                }
+            },
+            onCreateCustomView = { name, filterTags, mode ->
+                scope.launch {
+                    val created = customViewRepository.saveView(
+                        CustomView(
+                            name = name,
+                            filterTags = filterTags,
+                            completionMode = mode,
+                            sortOrder = customViews.size
+                        )
+                    )
+                    activeCustomView = created
+                    activeCompletionMode = created.completionMode
+                }
+            },
+            onDeleteCustomView = { id ->
+                scope.launch {
+                    customViewRepository.deleteView(id)
+                    if (activeCustomView?.id == id) {
+                        activeCustomView = null
+                        activeBuiltInView = BuiltInView.TODAY
+                    }
+                }
+            },
+            onSetDefaultCustomView = { id ->
+                scope.launch { customViewRepository.setDefaultView(id) }
+            },
+            onDismiss = { showViewSwitcher = false }
+        )
     }
 
     if (showCreateDialog) {

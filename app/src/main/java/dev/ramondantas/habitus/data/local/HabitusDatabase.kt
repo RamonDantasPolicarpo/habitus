@@ -26,6 +26,7 @@ data class HabitEntity(
     val customUnitLabel: String,
     val repeatDaysCsv: String,
     val timesPerPeriod: Int?,
+    val tagsCsv: String = "",
     val milestoneMillis: Long?,
     val lastResetAtMillis: Long?,
     val createdAtMillis: Long,
@@ -111,9 +112,11 @@ interface HabitPeriodOverrideDao {
         HabitEntryEntity::class,
         HabitPeriodOverrideEntity::class,
         TaskEntity::class,
-        TaskCompletionRecordEntity::class
+        TaskCompletionRecordEntity::class,
+        CustomViewEntity::class,
+        JournalNoteEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class HabitusDatabase : RoomDatabase() {
@@ -121,4 +124,6 @@ abstract class HabitusDatabase : RoomDatabase() {
     abstract fun habitEntryDao(): HabitEntryDao
     abstract fun habitPeriodOverrideDao(): HabitPeriodOverrideDao
     abstract fun taskDao(): TaskDao
+    abstract fun customViewDao(): CustomViewDao
+    abstract fun journalDao(): JournalDao
 }

@@ -4,8 +4,8 @@ Persistent handoff between sessions. Keep this file updated after major mileston
 
 ## Current State
 
-- **Phase:** Tickets `03` (GitHub heatmap & Reports), `04` (Quit/Since habits), and `05` (Tasks: To-Do List & All Tasks) implemented and verified (`testDebugUnitTest` + `assembleDebug`). Unblocked tickets: `06` (Custom Views/Tags), `07` (Timer), `08` (Journal/Mood), `09` (Calendar/Reminders), `10` (Settings/Lock/JSON), `11` (Health Connect), `13` (Release CI).
-- **Implementation status:** Tickets `01`–`05` complete.
+- **Phase:** Tickets `06` (Custom Views/Tags), `07` (Timer Focus), and `08` (Journal/Notes & Mood) implemented and verified (`testDebugUnitTest` + `assembleDebug`). Remaining tickets: `09` (Calendar/Reminders), `10` (Settings/Lock/JSON), `11` (Health Connect), `12` (Google Drive sync), `13` (Release CI).
+- **Implementation status:** Tickets `01`–`08` complete.
 
 ## Decisions Made
 

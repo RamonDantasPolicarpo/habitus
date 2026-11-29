@@ -17,7 +17,9 @@ class MainActivity : ComponentActivity() {
                 HabitusApp(
                     database = app.database,
                     habitRepository = app.habitRepository,
-                    taskRepository = app.taskRepository
+                    taskRepository = app.taskRepository,
+                    customViewRepository = app.customViewRepository,
+                    journalRepository = app.journalRepository
                 )
             }
         }
