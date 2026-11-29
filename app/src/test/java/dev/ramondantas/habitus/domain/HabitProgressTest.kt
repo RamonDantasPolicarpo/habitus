@@ -30,6 +30,7 @@ class HabitProgressTest {
     private class FakeHabitDao : HabitDao {
         private val items = MutableStateFlow<List<HabitEntity>>(emptyList())
         override fun observeActiveHabits(): Flow<List<HabitEntity>> = items
+        override fun observeAllHabitsIncludingDeleted(): Flow<List<HabitEntity>> = items
         override suspend fun upsert(habit: HabitEntity) {
             items.value = items.value.filterNot { it.id == habit.id } + habit
         }
@@ -39,6 +40,8 @@ class HabitProgressTest {
         private val items = MutableStateFlow<List<HabitEntryEntity>>(emptyList())
         override fun observeAllActiveEntries(): Flow<List<HabitEntryEntity>> =
             items.map { list -> list.filter { it.deletedAtMillis == null } }
+
+        override fun observeAllEntriesIncludingDeleted(): Flow<List<HabitEntryEntity>> = items
 
         override fun observeEntriesForHabit(habitId: String): Flow<List<HabitEntryEntity>> =
             items.map { list ->

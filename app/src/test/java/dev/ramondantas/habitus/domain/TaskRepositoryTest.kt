@@ -28,6 +28,8 @@ class TaskRepositoryTest {
         override fun observeActiveTasks(): Flow<List<TaskEntity>> =
             tasks.map { list -> list.filter { it.deletedAtMillis == null } }
 
+        override fun observeAllTasksIncludingDeleted(): Flow<List<TaskEntity>> = tasks
+
         override fun observeCompletions(): Flow<List<TaskCompletionRecordEntity>> = completions
 
         override suspend fun upsertTask(task: TaskEntity) {

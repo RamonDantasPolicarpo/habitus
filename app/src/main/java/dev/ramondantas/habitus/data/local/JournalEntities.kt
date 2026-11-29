@@ -32,6 +32,9 @@ interface JournalDao {
     @Query("SELECT * FROM journal_notes WHERE deletedAtMillis IS NULL ORDER BY createdAtMillis DESC")
     fun observeActiveNotes(): Flow<List<JournalNoteEntity>>
 
+    @Query("SELECT * FROM journal_notes ORDER BY createdAtMillis DESC")
+    fun observeAllNotesIncludingDeleted(): Flow<List<JournalNoteEntity>>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(note: JournalNoteEntity)
 

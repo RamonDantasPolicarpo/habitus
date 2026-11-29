@@ -74,6 +74,14 @@ class TimerViewModel(
         _state.value = TimerReducer.setTargetMinutes(_state.value, minutes)
     }
 
+    fun setTargetSeconds(totalSeconds: Int) {
+        _state.value = TimerReducer.setTargetSeconds(_state.value, totalSeconds)
+    }
+
+    fun recordLap() {
+        _state.value = TimerReducer.recordLap(_state.value)
+    }
+
     fun setFocusedHabit(habitId: String?) {
         _state.value = TimerReducer.setFocusedHabit(_state.value, habitId)
     }

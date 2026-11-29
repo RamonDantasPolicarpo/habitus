@@ -28,7 +28,8 @@ data class TimerState(
     val isPaused: Boolean = false,
     val completionNotificationEnabled: Boolean = true,
     val focusedHabitId: String? = null,
-    val events: List<TimerEvent> = emptyList()
+    val events: List<TimerEvent> = emptyList(),
+    val laps: List<Long> = emptyList()
 ) {
     val remainingSeconds: Int
         get() = if (mode == TimerMode.COUNTDOWN) {
@@ -73,7 +74,8 @@ object TimerReducer {
             elapsedSeconds = 0,
             isRunning = true,
             isPaused = false,
-            events = listOf(TimerEvent(TimerEventType.START, timestampMillis))
+            events = listOf(TimerEvent(TimerEventType.START, timestampMillis)),
+            laps = emptyList()
         )
     }
 
@@ -115,8 +117,18 @@ object TimerReducer {
         return state.copy(
             isRunning = false,
             isPaused = false,
-            events = state.events + TimerEvent(TimerEventType.STOP, timestampMillis)
+            events = state.events + TimerEvent(TimerEventType.STOP, timestampMillis),
+            laps = emptyList()
         )
+    }
+
+    fun recordLap(state: TimerState): TimerState {
+        if (state.mode != TimerMode.STOPWATCH || (!state.isRunning && !state.isPaused)) {
+            return state
+        }
+        val previousTotal = state.laps.sum()
+        val lapSeconds = (state.elapsedSeconds.toLong() - previousTotal).coerceAtLeast(0L)
+        return state.copy(laps = state.laps + lapSeconds)
     }
 
     fun setMode(state: TimerState, mode: TimerMode): TimerState {
@@ -124,14 +136,19 @@ object TimerReducer {
         return state.copy(
             mode = mode,
             elapsedSeconds = 0,
-            events = emptyList()
+            events = emptyList(),
+            laps = emptyList()
         )
     }
 
     fun setTargetMinutes(state: TimerState, minutes: Int): TimerState {
+        return setTargetSeconds(state, minutes.coerceAtLeast(1) * 60)
+    }
+
+    fun setTargetSeconds(state: TimerState, totalSeconds: Int): TimerState {
         if (state.isRunning || state.isPaused) return state
         return state.copy(
-            targetSeconds = minutes.coerceAtLeast(1) * 60,
+            targetSeconds = totalSeconds.coerceAtLeast(1),
             elapsedSeconds = 0,
             events = emptyList()
         )

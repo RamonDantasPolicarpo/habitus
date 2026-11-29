@@ -49,6 +49,9 @@ interface TaskDao {
     @Query("SELECT * FROM tasks WHERE deletedAtMillis IS NULL ORDER BY isCompleted ASC, dueEpochDay ASC, createdAtMillis ASC")
     fun observeActiveTasks(): Flow<List<TaskEntity>>
 
+    @Query("SELECT * FROM tasks ORDER BY createdAtMillis ASC")
+    fun observeAllTasksIncludingDeleted(): Flow<List<TaskEntity>>
+
     @Query("SELECT * FROM task_completions ORDER BY completedAtMillis DESC")
     fun observeCompletions(): Flow<List<TaskCompletionRecordEntity>>
 

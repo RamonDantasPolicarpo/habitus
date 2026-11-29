@@ -429,6 +429,7 @@ private fun ReminderEditorDialog(
         mutableStateOf(initial?.daysOfWeek ?: DayOfWeek.entries.toSet())
     }
     var enabled by remember(initial) { mutableStateOf(initial?.enabled ?: true) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
 
     val selectedHabit = habits.find { it.id == selectedTargetId }
     val selectedTask = tasks.find { it.id == selectedTargetId }
@@ -598,46 +599,69 @@ private fun ReminderEditorDialog(
             }
         },
         confirmButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (onDelete != null) {
-                    TextButton(onClick = onDelete) {
-                        Text(strings.delete, color = MaterialTheme.colorScheme.error)
-                    }
+            TextButton(
+                enabled = selectedTargetId.isNotBlank() && resolvedTitle.isNotBlank() && selectedDays.isNotEmpty(),
+                onClick = {
+                    val schedule = (initial ?: ReminderSchedule(
+                        targetId = selectedTargetId,
+                        isHabit = isHabit,
+                        title = resolvedTitle,
+                        colorArgb = resolvedColor,
+                        hour = hour,
+                        minute = minute
+                    )).copy(
+                        targetId = selectedTargetId,
+                        isHabit = isHabit,
+                        title = resolvedTitle,
+                        colorArgb = resolvedColor,
+                        hour = hour,
+                        minute = minute,
+                        durationMinutes = durationMinutes,
+                        daysOfWeek = selectedDays,
+                        enabled = enabled
+                    )
+                    onSave(schedule)
                 }
-                TextButton(
-                    enabled = selectedTargetId.isNotBlank() && resolvedTitle.isNotBlank() && selectedDays.isNotEmpty(),
-                    onClick = {
-                        val schedule = (initial ?: ReminderSchedule(
-                            targetId = selectedTargetId,
-                            isHabit = isHabit,
-                            title = resolvedTitle,
-                            colorArgb = resolvedColor,
-                            hour = hour,
-                            minute = minute
-                        )).copy(
-                            targetId = selectedTargetId,
-                            isHabit = isHabit,
-                            title = resolvedTitle,
-                            colorArgb = resolvedColor,
-                            hour = hour,
-                            minute = minute,
-                            durationMinutes = durationMinutes,
-                            daysOfWeek = selectedDays,
-                            enabled = enabled
-                        )
-                        onSave(schedule)
-                    }
-                ) {
-                    Text(strings.save)
-                }
+            ) {
+                Text(strings.save)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(strings.cancel)
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (onDelete != null) {
+                    TextButton(onClick = { showDeleteConfirm = true }) {
+                        Text(strings.delete, color = MaterialTheme.colorScheme.error)
+                    }
+                }
+                TextButton(onClick = onDismiss) {
+                    Text(strings.cancel)
+                }
             }
         }
     )
+
+    if (showDeleteConfirm && onDelete != null) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text(strings.confirmDeleteReminderTitle) },
+            text = { Text(strings.confirmDeleteReminderMessage) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteConfirm = false
+                        onDelete()
+                    }
+                ) {
+                    Text(strings.delete, color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) {
+                    Text(strings.cancel)
+                }
+            }
+        )
+    }
 }
 
 private fun formatHourLabel(hour: Int, use24HourTime: Boolean): String = if (use24HourTime) {

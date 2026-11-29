@@ -34,6 +34,8 @@ class JournalRepositoryTest {
                     .sortedByDescending { it.createdAtMillis }
             }
 
+        override fun observeAllNotesIncludingDeleted(): Flow<List<JournalNoteEntity>> = notes
+
         override suspend fun upsert(note: JournalNoteEntity) {
             notes.value = notes.value.filterNot { it.id == note.id } + note
         }
@@ -55,6 +57,8 @@ class JournalRepositoryTest {
         override fun observeActiveHabits(): Flow<List<HabitEntity>> =
             habits.map { list -> list.filter { it.deletedAtMillis == null } }
 
+        override fun observeAllHabitsIncludingDeleted(): Flow<List<HabitEntity>> = habits
+
         override suspend fun upsert(habit: HabitEntity) {
             habits.value = habits.value.filterNot { it.id == habit.id } + habit
         }
@@ -65,6 +69,8 @@ class JournalRepositoryTest {
 
         override fun observeAllActiveEntries(): Flow<List<HabitEntryEntity>> =
             entries.map { list -> list.filter { it.deletedAtMillis == null } }
+
+        override fun observeAllEntriesIncludingDeleted(): Flow<List<HabitEntryEntity>> = entries
 
         override fun observeEntriesForHabit(habitId: String): Flow<List<HabitEntryEntity>> =
             entries.map { list ->

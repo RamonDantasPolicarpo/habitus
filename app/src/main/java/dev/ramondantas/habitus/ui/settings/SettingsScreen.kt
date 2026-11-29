@@ -52,6 +52,7 @@ import dev.ramondantas.habitus.data.sync.SyncUiState
 import dev.ramondantas.habitus.domain.model.AppLanguage
 import dev.ramondantas.habitus.domain.model.AppSettings
 import dev.ramondantas.habitus.domain.model.ThemePreference
+import dev.ramondantas.habitus.ui.theme.HabitusIcons
 import dev.ramondantas.habitus.ui.theme.LocalHabitusStrings
 import java.time.DayOfWeek
 import java.time.Instant
@@ -347,6 +348,11 @@ fun SettingsScreen(
                         onClick = { onConnectGoogle?.invoke() },
                         modifier = Modifier.fillMaxWidth()
                     ) {
+                        Icon(
+                            imageVector = HabitusIcons.Sync,
+                            contentDescription = null,
+                            modifier = Modifier.padding(end = 8.dp)
+                        )
                         Text(strings.connectGoogle)
                     }
                 } else {
@@ -383,6 +389,11 @@ fun SettingsScreen(
                             enabled = !syncUiState.isSyncing,
                             modifier = Modifier.weight(1f)
                         ) {
+                            Icon(
+                                imageVector = HabitusIcons.Sync,
+                                contentDescription = null,
+                                modifier = Modifier.padding(end = 6.dp)
+                            )
                             Text(if (syncUiState.isSyncing) strings.syncing else strings.syncNow)
                         }
                         OutlinedButton(

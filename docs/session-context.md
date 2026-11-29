@@ -46,6 +46,13 @@ Persistent handoff between sessions. Keep this file updated after major mileston
   - **Destructive Confirmations:** Confirmation dialog for "Delete habit" and "Delete task"; direct deletion for individual History entries.
   - **Release Prep:** `versionName = "0.1.0-mvp"` and request `POST_NOTIFICATIONS` (Android 13+) only when creating/enabling a reminder in Schedule.
 
+- **Audit & UX Closure Plan (Defined via `/grill-me`, ready for implementation):**
+  1. **Quit (`SINCE`) Detail Screen:** Dedicated detail view with live elapsed counter, milestone progress, reset history list, `...` menu (Edit/Delete), and confirmation dialog on card `↻` reset.
+  2. **Timer Enhancements:** Custom countdown duration (min/sec), Stopwatch Lap/Split button & list, real completion chime/notification (`chime_1.wav`/ToneGenerator + local notification), and compact active-timer pill at top of `TrackerScreen` when running in background.
+  3. **Tasks Date & Time Pickers:** Native `DatePickerDialog` on custom due date chip + optional `TimePickerDialog` for `dueTimeMinutes` in `TaskEditorDialog`.
+  4. **Destructive Confirmations & Modal Consistency:** Confirmation dialogs when deleting Journal Notes, Schedule Reminders, and Custom Views; standardize `Delete` button placement on the left next to `Cancel`.
+  5. **Drive Sync Tombstones:** Include soft-deleted tombstones in `DriveSyncManager.readLocalPayload()` and trigger `triggerDebouncedSync()` on local mutations (Health Connect UI/manual sync and Journal consolidated summary remain in post-Drive backlog).
+
 ## Open Decisions
 
 - **Future Features / Backlog:**

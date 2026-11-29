@@ -75,6 +75,8 @@ import dev.ramondantas.habitus.ui.timer.TimerViewModel
 import dev.ramondantas.habitus.ui.tracker.TrackerScreen
 import dev.ramondantas.habitus.ui.tracker.TrackerViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -184,6 +186,23 @@ fun HabitusApp(
         val timerViewModel: TimerViewModel = viewModel(
             factory = TimerViewModel.Factory(habitRepository)
         )
+        val timerState by timerViewModel.state.collectAsStateWithLifecycle()
+
+        LaunchedEffect(syncUiState.accountEmail) {
+            if (syncUiState.accountEmail != null) {
+                combine(
+                    database.habitDao().observeAllHabitsIncludingDeleted(),
+                    database.habitEntryDao().observeAllEntriesIncludingDeleted(),
+                    database.taskDao().observeAllTasksIncludingDeleted(),
+                    database.journalDao().observeAllNotesIncludingDeleted(),
+                    settingsRepository.settings
+                ) { _, _, _, _, _ -> Unit }
+                    .drop(1)
+                    .collect {
+                        driveSyncManager.triggerDebouncedSync()
+                    }
+            }
+        }
         val journalViewModel: JournalViewModel = viewModel(
             factory = JournalViewModel.Factory(journalRepository, habitRepository)
         )
@@ -261,6 +280,11 @@ fun HabitusApp(
                         tasksViewModel = tasksViewModel,
                         customViewRepository = customViewRepository,
                         startDayOfWeek = settings.startDayOfWeek,
+                        activeTimerLabel = if (timerState.isRunning || timerState.isPaused) {
+                            timerState.displayTimeFormatted
+                        } else {
+                            null
+                        },
                         onOpenReports = { showReports = true },
                         onOpenTimer = { showTimer = true }
                     )

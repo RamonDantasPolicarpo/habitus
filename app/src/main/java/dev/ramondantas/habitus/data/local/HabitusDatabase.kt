@@ -82,6 +82,9 @@ interface HabitDao {
     @Query("SELECT * FROM habits WHERE deletedAtMillis IS NULL ORDER BY createdAtMillis ASC")
     fun observeActiveHabits(): Flow<List<HabitEntity>>
 
+    @Query("SELECT * FROM habits ORDER BY createdAtMillis ASC")
+    fun observeAllHabitsIncludingDeleted(): Flow<List<HabitEntity>>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(habit: HabitEntity)
 }
@@ -90,6 +93,9 @@ interface HabitDao {
 interface HabitEntryDao {
     @Query("SELECT * FROM habit_entries WHERE deletedAtMillis IS NULL")
     fun observeAllActiveEntries(): Flow<List<HabitEntryEntity>>
+
+    @Query("SELECT * FROM habit_entries")
+    fun observeAllEntriesIncludingDeleted(): Flow<List<HabitEntryEntity>>
 
     @Query("SELECT * FROM habit_entries WHERE habitId = :habitId AND deletedAtMillis IS NULL ORDER BY epochDay DESC, timestampMillis DESC")
     fun observeEntriesForHabit(habitId: String): Flow<List<HabitEntryEntity>>

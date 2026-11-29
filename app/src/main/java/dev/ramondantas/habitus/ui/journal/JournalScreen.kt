@@ -478,6 +478,7 @@ private fun JournalEditorDialog(
         mutableStateOf(initialNote?.labels?.joinToString(", ").orEmpty())
     }
     var linkedHabitId by remember { mutableStateOf(initialNote?.linkedHabitId) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
 
     val parsedLabels = remember(labelsText) {
         labelsText.split(",")
@@ -671,7 +672,7 @@ private fun JournalEditorDialog(
         dismissButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (onDelete != null) {
-                    TextButton(onClick = onDelete) {
+                    TextButton(onClick = { showDeleteConfirm = true }) {
                         Text(strings.delete, color = MaterialTheme.colorScheme.error)
                     }
                 }
@@ -681,4 +682,27 @@ private fun JournalEditorDialog(
             }
         }
     )
+
+    if (showDeleteConfirm && onDelete != null) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text(strings.confirmDeleteNoteTitle) },
+            text = { Text(strings.confirmDeleteNoteMessage) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteConfirm = false
+                        onDelete()
+                    }
+                ) {
+                    Text(strings.delete, color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) {
+                    Text(strings.cancel)
+                }
+            }
+        )
+    }
 }

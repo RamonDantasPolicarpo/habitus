@@ -55,6 +55,7 @@ fun ViewSwitcherDialog(
     var newTagsInput by remember { mutableStateOf("") }
     var selectedExistingTags by remember { mutableStateOf<Set<String>>(emptySet()) }
     var newViewCompletionMode by remember { mutableStateOf(ViewCompletionMode.ORDERED) }
+    var pendingDeleteViewId by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -111,7 +112,7 @@ fun ViewSwitcherDialog(
                                 }
                             }
                             if (onDeleteCustomView != null) {
-                                TextButton(onClick = { onDeleteCustomView(view.id) }) {
+                                TextButton(onClick = { pendingDeleteViewId = view.id }) {
                                     Text(strings.delete, color = MaterialTheme.colorScheme.error)
                                 }
                             }
@@ -236,6 +237,29 @@ fun ViewSwitcherDialog(
             }
         }
     )
+
+    pendingDeleteViewId?.let { viewId ->
+        AlertDialog(
+            onDismissRequest = { pendingDeleteViewId = null },
+            title = { Text(strings.confirmDeleteViewTitle) },
+            text = { Text(strings.confirmDeleteViewMessage) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingDeleteViewId = null
+                        onDeleteCustomView?.invoke(viewId)
+                    }
+                ) {
+                    Text(strings.delete, color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDeleteViewId = null }) {
+                    Text(strings.cancel)
+                }
+            }
+        )
+    }
 }
 
 @Composable

@@ -1,5 +1,9 @@
 package dev.ramondantas.habitus.ui.timer
 
+import android.content.Context
+import android.media.AudioManager
+import android.media.RingtoneManager
+import android.media.ToneGenerator
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -19,14 +23,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -36,11 +43,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,20 +61,25 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ramondantas.habitus.domain.TimerEvent
+import dev.ramondantas.habitus.domain.TimerEventType
 import dev.ramondantas.habitus.domain.TimerMode
 import dev.ramondantas.habitus.domain.TimerState
 import dev.ramondantas.habitus.domain.model.Habit
 import dev.ramondantas.habitus.ui.theme.LocalHabitusStrings
+import dev.ramondantas.habitus.ui.theme.performSubtleLogFeedback
 import dev.ramondantas.habitus.ui.theme.timerEventLabel
 import dev.ramondantas.habitus.ui.theme.timerModeLabel
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 private val CountdownPresetsMinutes = listOf(15, 25, 45, 60)
 private val EventTimeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
@@ -77,8 +92,24 @@ fun TimerScreen(
     modifier: Modifier = Modifier
 ) {
     val strings = LocalHabitusStrings.current
+    val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val habits by viewModel.habits.collectAsStateWithLifecycle()
+
+    var showCustomDurationDialog by remember { mutableStateOf(false) }
+    var lastNotifiedCompleteTimestamp by remember { mutableStateOf<Long?>(null) }
+
+    val latestCompleteEvent = state.events.lastOrNull { it.type == TimerEventType.COMPLETE }
+    LaunchedEffect(latestCompleteEvent) {
+        if (latestCompleteEvent != null &&
+            latestCompleteEvent.timestampMillis != lastNotifiedCompleteTimestamp
+        ) {
+            lastNotifiedCompleteTimestamp = latestCompleteEvent.timestampMillis
+            if (state.completionNotificationEnabled) {
+                playTimerCompletionFeedback(context)
+            }
+        }
+    }
 
     val isSessionActive = state.isRunning || state.isPaused
     val focusedHabit = habits.firstOrNull { it.id == state.focusedHabitId }
@@ -149,14 +180,19 @@ fun TimerScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    val selectedMinutes = state.targetSeconds / 60
+                    val isCustomDuration = CountdownPresetsMinutes.none { it * 60 == state.targetSeconds }
                     CountdownPresetsMinutes.forEach { minutes ->
                         FilterChip(
-                            selected = selectedMinutes == minutes,
+                            selected = state.targetSeconds == minutes * 60,
                             onClick = { viewModel.setTargetMinutes(minutes) },
                             label = { Text("$minutes ${strings.unitMinutePlural}") }
                         )
                     }
+                    FilterChip(
+                        selected = isCustomDuration,
+                        onClick = { showCustomDurationDialog = true },
+                        label = { Text(strings.timerCustomDuration) }
+                    )
                 }
             }
 
@@ -197,30 +233,60 @@ fun TimerScreen(
                 onStart = viewModel::start,
                 onPause = viewModel::pause,
                 onResume = viewModel::resume,
+                onLap = viewModel::recordLap,
                 onStop = viewModel::stop
             )
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            Text(
-                text = strings.sessionEvents,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(8.dp))
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                if (state.mode == TimerMode.STOPWATCH && state.laps.isNotEmpty()) {
+                    item(key = "laps_header") {
+                        Text(
+                            text = strings.timerLapsHeader,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                    }
+                    val cumulativeLaps = state.laps.runningFold(0L) { acc, lap -> acc + lap }.drop(1)
+                    val reversedLapIndices = state.laps.indices.reversed().toList()
+                    items(reversedLapIndices, key = { idx -> "lap_$idx" }) { index ->
+                        TimerLapRow(
+                            lapNumber = index + 1,
+                            lapSeconds = state.laps[index],
+                            cumulativeSeconds = cumulativeLaps[index]
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+                    }
+                    item(key = "laps_spacer") {
+                        Spacer(modifier = Modifier.height(12.dp))
+                    }
+                }
 
-            if (state.events.isEmpty()) {
-                Text(
-                    text = strings.noEventsYet,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else {
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
+                item(key = "events_header") {
+                    Text(
+                        text = strings.sessionEvents,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                }
+
+                if (state.events.isEmpty()) {
+                    item(key = "events_empty") {
+                        Text(
+                            text = strings.noEventsYet,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                } else {
                     items(state.events.reversed()) { event ->
                         TimerEventRow(event = event)
                         HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
@@ -228,6 +294,17 @@ fun TimerScreen(
                 }
             }
         }
+    }
+
+    if (showCustomDurationDialog) {
+        CustomCountdownDialog(
+            initialTotalSeconds = state.targetSeconds,
+            onDismiss = { showCustomDurationDialog = false },
+            onConfirm = { totalSeconds ->
+                viewModel.setTargetSeconds(totalSeconds)
+                showCustomDurationDialog = false
+            }
+        )
     }
 }
 
@@ -413,6 +490,7 @@ private fun TimerControlsRow(
     onStart: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
+    onLap: () -> Unit,
     onStop: () -> Unit
 ) {
     val strings = LocalHabitusStrings.current
@@ -434,6 +512,11 @@ private fun TimerControlsRow(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(strings.timerPause)
                 }
+                if (state.mode == TimerMode.STOPWATCH) {
+                    OutlinedButton(onClick = onLap) {
+                        Text(strings.timerLap)
+                    }
+                }
                 OutlinedButton(onClick = onStop) {
                     Icon(imageVector = Icons.Default.Stop, contentDescription = null)
                     Spacer(modifier = Modifier.width(6.dp))
@@ -445,6 +528,11 @@ private fun TimerControlsRow(
                     Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null)
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(strings.timerResume)
+                }
+                if (state.mode == TimerMode.STOPWATCH) {
+                    OutlinedButton(onClick = onLap) {
+                        Text(strings.timerLap)
+                    }
                 }
                 OutlinedButton(onClick = onStop) {
                     Icon(imageVector = Icons.Default.Stop, contentDescription = null)
@@ -483,5 +571,122 @@ private fun TimerEventRow(event: TimerEvent) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+    }
+}
+
+@Composable
+private fun TimerLapRow(
+    lapNumber: Int,
+    lapSeconds: Long,
+    cumulativeSeconds: Long
+) {
+    val strings = LocalHabitusStrings.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = "${strings.timerLap} #$lapNumber",
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium
+        )
+        Text(
+            text = "+${formatDurationSeconds(lapSeconds)} (${formatDurationSeconds(cumulativeSeconds)})",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun CustomCountdownDialog(
+    initialTotalSeconds: Int,
+    onDismiss: () -> Unit,
+    onConfirm: (Int) -> Unit
+) {
+    val strings = LocalHabitusStrings.current
+    var minutesText by remember { mutableStateOf((initialTotalSeconds / 60).toString()) }
+    var secondsText by remember { mutableStateOf((initialTotalSeconds % 60).toString()) }
+
+    val parsedMinutes = minutesText.toIntOrNull() ?: 0
+    val parsedSeconds = secondsText.toIntOrNull() ?: 0
+    val totalSeconds = parsedMinutes * 60 + parsedSeconds
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(strings.timerCustomDuration) },
+        text = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                OutlinedTextField(
+                    value = minutesText,
+                    onValueChange = { input ->
+                        minutesText = input.filter(Char::isDigit).take(3)
+                    },
+                    label = { Text(strings.timerMinutesLabel) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedTextField(
+                    value = secondsText,
+                    onValueChange = { input ->
+                        secondsText = input.filter(Char::isDigit).take(2)
+                    },
+                    label = { Text(strings.timerSecondsLabel) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(strings.cancel)
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = totalSeconds > 0,
+                onClick = { onConfirm(totalSeconds) }
+            ) {
+                Text(strings.save)
+            }
+        }
+    )
+}
+
+private fun formatDurationSeconds(totalSeconds: Long): String {
+    val safeSeconds = totalSeconds.coerceAtLeast(0L)
+    val hours = safeSeconds / 3600L
+    val minutes = (safeSeconds % 3600L) / 60L
+    val seconds = safeSeconds % 60L
+    return if (hours > 0L) {
+        String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds)
+    } else {
+        String.format(Locale.US, "%02d:%02d", minutes, seconds)
+    }
+}
+
+private fun playTimerCompletionFeedback(context: Context) {
+    performSubtleLogFeedback(context, true)
+    val playedRingtone = runCatching {
+        val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            ?: return@runCatching false
+        val ringtone = RingtoneManager.getRingtone(context, uri) ?: return@runCatching false
+        ringtone.play()
+        true
+    }.getOrDefault(false)
+
+    if (!playedRingtone) {
+        runCatching {
+            val toneGenerator = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 80)
+            toneGenerator.startTone(ToneGenerator.TONE_PROP_BEEP2, 300)
+        }
     }
 }

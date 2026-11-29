@@ -16,14 +16,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -35,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.ramondantas.habitus.domain.QuitProgressCalculator
+import dev.ramondantas.habitus.ui.theme.LocalHabitusStrings
 import kotlinx.coroutines.delay
 
 @Composable
@@ -47,6 +51,9 @@ fun QuitHabitCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalHabitusStrings.current
+    var showResetConfirm by remember { mutableStateOf(false) }
+
     var nowMillis by remember(lastResetAtMillis) {
         mutableLongStateOf(System.currentTimeMillis())
     }
@@ -147,7 +154,7 @@ fun QuitHabitCard(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(RoundedCornerShape(10.dp))
-                            .clickable(onClick = onReset),
+                            .clickable { showResetConfirm = true },
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -160,5 +167,28 @@ fun QuitHabitCard(
                 }
             }
         }
+    }
+
+    if (showResetConfirm) {
+        AlertDialog(
+            onDismissRequest = { showResetConfirm = false },
+            title = { Text(strings.quitConfirmResetTitle) },
+            text = { Text(strings.quitConfirmResetMessage) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showResetConfirm = false
+                        onReset()
+                    }
+                ) {
+                    Text(strings.quitResetAction, color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showResetConfirm = false }) {
+                    Text(strings.cancel)
+                }
+            }
+        )
     }
 }

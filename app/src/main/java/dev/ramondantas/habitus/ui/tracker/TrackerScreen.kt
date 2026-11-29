@@ -96,7 +96,8 @@ fun TrackerScreen(
     onOpenReports: () -> Unit,
     onOpenTimer: () -> Unit,
     modifier: Modifier = Modifier,
-    startDayOfWeek: DayOfWeek = DayOfWeek.SUNDAY
+    startDayOfWeek: DayOfWeek = DayOfWeek.SUNDAY,
+    activeTimerLabel: String? = null
 ) {
     val selectedDate by viewModel.selectedDate.collectAsStateWithLifecycle()
     val habits by viewModel.habits.collectAsStateWithLifecycle()
@@ -170,27 +171,41 @@ fun TrackerScreen(
         BackHandler { selectedHabitId = null }
         val habitEntries by viewModel.observeEntriesForHabit(selectedHabitProgress.habit.id)
             .collectAsStateWithLifecycle(initialValue = emptyList())
-        HabitDetailScreen(
-            progress = selectedHabitProgress,
-            selectedDate = selectedDate,
-            entries = habitEntries,
-            startDayOfWeek = startDayOfWeek,
-            onSelectDate = viewModel::selectDate,
-            onBack = { selectedHabitId = null },
-            onIncrement = { viewModel.incrementHabit(selectedHabitProgress.habit) },
-            onDecrement = { viewModel.decrementHabit(selectedHabitProgress.habit) },
-            onInsertAmount = { amount -> viewModel.logCustomAmount(selectedHabitProgress.habit, amount) },
-            onEditHabit = { editorHabit = selectedHabitProgress.habit },
-            onDeleteHabit = {
-                viewModel.deleteHabit(selectedHabitProgress.habit)
-                selectedHabitId = null
-            },
-            onSetOverride = { state -> viewModel.setPeriodOverride(selectedHabitProgress.habit, state) },
-            onUpdateEntryAmount = { entry, newAmount, newTimestampMillis ->
-                viewModel.updateEntryAmount(entry, newAmount, newTimestampMillis)
-            },
-            onDeleteEntry = { entryId -> viewModel.deleteEntry(entryId) }
-        )
+        if (selectedHabitProgress.habit.trackingType == TrackingType.SINCE) {
+            QuitHabitDetailScreen(
+                habit = selectedHabitProgress.habit,
+                entries = habitEntries,
+                onBack = { selectedHabitId = null },
+                onReset = { viewModel.resetQuitHabit(selectedHabitProgress.habit) },
+                onEditHabit = { editorHabit = selectedHabitProgress.habit },
+                onDeleteHabit = {
+                    viewModel.deleteHabit(selectedHabitProgress.habit)
+                    selectedHabitId = null
+                }
+            )
+        } else {
+            HabitDetailScreen(
+                progress = selectedHabitProgress,
+                selectedDate = selectedDate,
+                entries = habitEntries,
+                startDayOfWeek = startDayOfWeek,
+                onSelectDate = viewModel::selectDate,
+                onBack = { selectedHabitId = null },
+                onIncrement = { viewModel.incrementHabit(selectedHabitProgress.habit) },
+                onDecrement = { viewModel.decrementHabit(selectedHabitProgress.habit) },
+                onInsertAmount = { amount -> viewModel.logCustomAmount(selectedHabitProgress.habit, amount) },
+                onEditHabit = { editorHabit = selectedHabitProgress.habit },
+                onDeleteHabit = {
+                    viewModel.deleteHabit(selectedHabitProgress.habit)
+                    selectedHabitId = null
+                },
+                onSetOverride = { state -> viewModel.setPeriodOverride(selectedHabitProgress.habit, state) },
+                onUpdateEntryAmount = { entry, newAmount, newTimestampMillis ->
+                    viewModel.updateEntryAmount(entry, newAmount, newTimestampMillis)
+                },
+                onDeleteEntry = { entryId -> viewModel.deleteEntry(entryId) }
+            )
+        }
         editorHabit?.let { editing ->
             HabitEditorDialog(
                 initialHabit = editing,
@@ -198,6 +213,11 @@ fun TrackerScreen(
                 onSave = { updated ->
                     viewModel.saveHabit(updated)
                     editorHabit = null
+                },
+                onDelete = {
+                    viewModel.deleteHabit(editing)
+                    editorHabit = null
+                    selectedHabitId = null
                 }
             )
         }
@@ -297,11 +317,41 @@ fun TrackerScreen(
                             icon = HabitusIcons.ChevronRight
                         )
                     }
-                    HeaderSquircleButton(
-                        onClick = onOpenTimer,
-                        contentDescription = strings.timerTitle,
-                        icon = HabitusIcons.Timer
-                    )
+                    if (activeTimerLabel != null) {
+                        Surface(
+                            modifier = Modifier
+                                .height(38.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable(onClick = onOpenTimer),
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(
+                                    imageVector = HabitusIcons.Timer,
+                                    contentDescription = strings.timerTitle,
+                                    modifier = Modifier.size(16.dp),
+                                    tint = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = activeTimerLabel,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    } else {
+                        HeaderSquircleButton(
+                            onClick = onOpenTimer,
+                            contentDescription = strings.timerTitle,
+                            icon = HabitusIcons.Timer
+                        )
+                    }
                 }
             }
             Spacer(modifier = Modifier.height(10.dp))
@@ -378,7 +428,7 @@ fun TrackerScreen(
                                     lastResetAtMillis = item.habit.lastResetAtMillis ?: item.habit.createdAtMillis,
                                     milestoneMillis = item.habit.milestoneMillis,
                                     onReset = { viewModel.resetQuitHabit(item.habit) },
-                                    onClick = { editorHabit = item.habit }
+                                    onClick = { selectedHabitId = item.habit.id }
                                 )
                             } else {
                                 HabitCard(

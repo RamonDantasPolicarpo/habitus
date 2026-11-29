@@ -210,10 +210,10 @@ class DriveSyncManager(
     }
 
     private suspend fun readLocalPayload(): HabitusBackupPayload {
-        val habits = habitDao.observeActiveHabits().first().map { it.toDomain() }
-        val entries = habitEntryDao.observeAllActiveEntries().first().map { it.toDomain() }
-        val tasks = taskDao.observeActiveTasks().first().map { it.toDomain() }
-        val notes = journalDao.observeActiveNotes().first().map { it.toDomain() }
+        val habits = habitDao.observeAllHabitsIncludingDeleted().first().map { it.toDomain() }
+        val entries = habitEntryDao.observeAllEntriesIncludingDeleted().first().map { it.toDomain() }
+        val tasks = taskDao.observeAllTasksIncludingDeleted().first().map { it.toDomain() }
+        val notes = journalDao.observeAllNotesIncludingDeleted().first().map { it.toDomain() }
         val settings = settingsRepository.settings.value
 
         return HabitusBackupPayload(
