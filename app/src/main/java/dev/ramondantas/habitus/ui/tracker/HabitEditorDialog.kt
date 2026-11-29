@@ -38,6 +38,7 @@ import dev.ramondantas.habitus.domain.model.DurationPeriod
 import dev.ramondantas.habitus.domain.model.GoalType
 import dev.ramondantas.habitus.domain.model.Habit
 import dev.ramondantas.habitus.domain.model.HabitUnit
+import dev.ramondantas.habitus.domain.model.HealthMetricType
 import dev.ramondantas.habitus.domain.model.RepeatSchedule
 import dev.ramondantas.habitus.domain.model.TrackingType
 import dev.ramondantas.habitus.ui.theme.HabitusHabitPalette
@@ -54,6 +55,7 @@ fun HabitEditorDialog(
 ) {
     var name by remember { mutableStateOf(initialHabit?.name.orEmpty()) }
     var trackingType by remember { mutableStateOf(initialHabit?.trackingType ?: TrackingType.COUNT) }
+    var healthMetric by remember { mutableStateOf(initialHabit?.healthMetricType ?: HealthMetricType.STEPS) }
     var milestoneDaysText by remember {
         mutableStateOf(
             initialHabit?.milestoneMillis?.let { TimeUnit.MILLISECONDS.toDays(it).toString() }.orEmpty()
@@ -91,13 +93,32 @@ fun HabitEditorDialog(
                 )
 
                 SectionLabel("Type")
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     TrackingType.entries.forEach { type ->
                         FilterChip(
                             selected = trackingType == type,
                             onClick = { trackingType = type },
                             label = { Text(type.label) }
                         )
+                    }
+                }
+
+                if (trackingType == TrackingType.HEALTH_CONNECT) {
+                    SectionLabel("Health Connect Metric")
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        HealthMetricType.entries.forEach { metric ->
+                            FilterChip(
+                                selected = healthMetric == metric,
+                                onClick = { healthMetric = metric },
+                                label = { Text(metric.label) }
+                            )
+                        }
                     }
                 }
 
@@ -267,7 +288,8 @@ fun HabitEditorDialog(
                         repeatSchedule = RepeatSchedule(
                             daysOfWeek = if (selectedPeriod == DurationPeriod.DAILY) selectedDays else emptySet()
                         ),
-                        tags = tagsInput.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+                        tags = tagsInput.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet(),
+                        healthMetricType = if (trackingType == TrackingType.HEALTH_CONNECT) healthMetric else null
                     )
                     onSave(habit)
                 },

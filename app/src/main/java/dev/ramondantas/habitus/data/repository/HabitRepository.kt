@@ -13,6 +13,7 @@ import dev.ramondantas.habitus.domain.model.Habit
 import dev.ramondantas.habitus.domain.model.HabitDayProgress
 import dev.ramondantas.habitus.domain.model.HabitEntry
 import dev.ramondantas.habitus.domain.model.HabitUnit
+import dev.ramondantas.habitus.domain.model.HealthMetricType
 import dev.ramondantas.habitus.domain.model.PeriodOverrideState
 import dev.ramondantas.habitus.domain.model.RepeatSchedule
 import dev.ramondantas.habitus.domain.model.TrackingType
@@ -150,6 +151,7 @@ private fun HabitEntity.toDomain(): Habit {
         customUnitLabel = customUnitLabel,
         repeatSchedule = RepeatSchedule(daysOfWeek = days, timesPerPeriod = timesPerPeriod),
         tags = tags,
+        healthMetricType = healthMetricType?.let { HealthMetricType.valueOf(it) },
         milestoneMillis = milestoneMillis,
         lastResetAtMillis = lastResetAtMillis,
         createdAtMillis = createdAtMillis,
@@ -172,6 +174,7 @@ private fun Habit.toEntity(): HabitEntity = HabitEntity(
     repeatDaysCsv = repeatSchedule.daysOfWeek.joinToString(",") { it.name },
     timesPerPeriod = repeatSchedule.timesPerPeriod,
     tagsCsv = tags.joinToString(","),
+    healthMetricType = healthMetricType?.name,
     milestoneMillis = milestoneMillis,
     lastResetAtMillis = lastResetAtMillis,
     createdAtMillis = createdAtMillis,

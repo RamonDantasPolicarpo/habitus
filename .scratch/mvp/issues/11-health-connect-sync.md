@@ -4,9 +4,9 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] User can create `HEALTH_CONNECT` or `WEIGHT` **Habit**s and grant Health Connect permissions
-- [ ] Habit cards for Health Connect habits display a sync `↻` action and update **HabitEntry** values from Health Connect
-- [ ] App degrades gracefully when Health Connect is unavailable or permissions are denied
-- [ ] Unit tests verify Health Connect metric aggregation into **HabitEntry** values
+- [x] User can create `HEALTH_CONNECT` or `WEIGHT` **Habit**s and grant Health Connect permissions
+- [x] Habit cards for Health Connect habits display a sync `↻` action and update **HabitEntry** values from Health Connect
+- [x] App degrades gracefully when Health Connect is unavailable or permissions are denied
+- [x] Unit tests verify Health Connect metric aggregation into **HabitEntry** values

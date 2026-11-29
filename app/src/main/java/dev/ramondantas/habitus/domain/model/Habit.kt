@@ -6,7 +6,8 @@ import java.util.UUID
 
 enum class TrackingType(val label: String) {
     COUNT("Count"),
-    SINCE("Quit / Since")
+    SINCE("Quit / Since"),
+    HEALTH_CONNECT("Health Connect")
 }
 
 enum class DurationPeriod(val label: String) {
@@ -71,6 +72,7 @@ data class Habit(
     val customUnitLabel: String = "",
     val repeatSchedule: RepeatSchedule = RepeatSchedule(),
     val tags: Set<String> = emptySet(),
+    val healthMetricType: HealthMetricType? = null,
     val milestoneMillis: Long? = null,
     val lastResetAtMillis: Long? = null,
     val createdAtMillis: Long = System.currentTimeMillis(),

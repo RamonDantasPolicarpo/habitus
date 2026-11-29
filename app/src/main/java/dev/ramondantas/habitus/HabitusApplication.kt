@@ -2,11 +2,14 @@ package dev.ramondantas.habitus
 
 import android.app.Application
 import androidx.room.Room
+import dev.ramondantas.habitus.data.health.HealthConnectManager
 import dev.ramondantas.habitus.data.local.HabitusDatabase
 import dev.ramondantas.habitus.data.repository.CustomViewRepository
 import dev.ramondantas.habitus.data.repository.HabitRepository
 import dev.ramondantas.habitus.data.repository.JournalRepository
+import dev.ramondantas.habitus.data.repository.SettingsRepository
 import dev.ramondantas.habitus.data.repository.TaskRepository
+import dev.ramondantas.habitus.notifications.ReminderScheduler
 
 class HabitusApplication : Application() {
     val database: HabitusDatabase by lazy {
@@ -38,5 +41,19 @@ class HabitusApplication : Application() {
             journalDao = database.journalDao(),
             habitRepository = habitRepository
         )
+    }
+
+    val settingsRepository: SettingsRepository by lazy {
+        SettingsRepository(
+            prefs = applicationContext.getSharedPreferences("habitus_settings", MODE_PRIVATE)
+        )
+    }
+
+    val reminderScheduler: ReminderScheduler by lazy {
+        ReminderScheduler(context = applicationContext)
+    }
+
+    val healthConnectManager: HealthConnectManager by lazy {
+        HealthConnectManager(context = applicationContext)
     }
 }

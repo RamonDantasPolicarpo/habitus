@@ -1,13 +1,20 @@
 package dev.ramondantas.habitus.ui
 
+import android.net.Uri
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CheckBox
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -15,28 +22,50 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.ramondantas.habitus.data.backup.HabitusBackupPayload
+import dev.ramondantas.habitus.data.backup.JsonBackupSerializer
+import dev.ramondantas.habitus.data.health.HealthConnectManager
 import dev.ramondantas.habitus.data.local.HabitusDatabase
 import dev.ramondantas.habitus.data.repository.CustomViewRepository
 import dev.ramondantas.habitus.data.repository.HabitRepository
 import dev.ramondantas.habitus.data.repository.JournalRepository
+import dev.ramondantas.habitus.data.repository.SettingsRepository
 import dev.ramondantas.habitus.data.repository.TaskRepository
+import dev.ramondantas.habitus.domain.model.ThemePreference
+import dev.ramondantas.habitus.notifications.ReminderScheduler
 import dev.ramondantas.habitus.ui.journal.JournalScreen
 import dev.ramondantas.habitus.ui.journal.JournalViewModel
 import dev.ramondantas.habitus.ui.reports.ReportsScreen
 import dev.ramondantas.habitus.ui.reports.ReportsViewModel
+import dev.ramondantas.habitus.ui.schedule.ScheduleScreen
+import dev.ramondantas.habitus.ui.schedule.ScheduleViewModel
+import dev.ramondantas.habitus.ui.settings.BiometricLockHelper
+import dev.ramondantas.habitus.ui.settings.SettingsScreen
 import dev.ramondantas.habitus.ui.tasks.TasksViewModel
+import dev.ramondantas.habitus.ui.theme.HabitusTheme
 import dev.ramondantas.habitus.ui.timer.TimerScreen
 import dev.ramondantas.habitus.ui.timer.TimerViewModel
 import dev.ramondantas.habitus.ui.tracker.TrackerScreen
 import dev.ramondantas.habitus.ui.tracker.TrackerViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 enum class HabitusTab(val label: String, val icon: ImageVector) {
     Tracker("Tracker", Icons.Default.CheckBox),
@@ -51,93 +80,190 @@ fun HabitusApp(
     habitRepository: HabitRepository,
     taskRepository: TaskRepository,
     customViewRepository: CustomViewRepository,
-    journalRepository: JournalRepository
+    journalRepository: JournalRepository,
+    settingsRepository: SettingsRepository,
+    reminderScheduler: ReminderScheduler,
+    healthConnectManager: HealthConnectManager
 ) {
-    var selectedTab by rememberSaveable { mutableStateOf(HabitusTab.Tracker) }
-    var showReports by rememberSaveable { mutableStateOf(false) }
-    var showTimer by rememberSaveable { mutableStateOf(false) }
-
-    val trackerViewModel: TrackerViewModel = viewModel(
-        factory = TrackerViewModel.Factory(habitRepository)
-    )
-    val tasksViewModel: TasksViewModel = viewModel(
-        factory = TasksViewModel.Factory(taskRepository)
-    )
-    val reportsViewModel: ReportsViewModel = viewModel(
-        factory = ReportsViewModel.Factory(
-            habitDao = database.habitDao(),
-            habitEntryDao = database.habitEntryDao(),
-            overrideDao = database.habitPeriodOverrideDao()
-        )
-    )
-    val timerViewModel: TimerViewModel = viewModel(
-        factory = TimerViewModel.Factory(habitRepository)
-    )
-    val journalViewModel: JournalViewModel = viewModel(
-        factory = JournalViewModel.Factory(journalRepository, habitRepository)
-    )
-
-    if (showReports) {
-        ReportsScreen(
-            viewModel = reportsViewModel,
-            onClose = { showReports = false }
-        )
-        return
+    val settings by settingsRepository.settings.collectAsStateWithLifecycle()
+    val systemDark = isSystemInDarkTheme()
+    val useDarkTheme = when (settings.theme) {
+        ThemePreference.SYSTEM -> systemDark
+        ThemePreference.LIGHT -> false
+        ThemePreference.DARK -> true
     }
 
-    if (showTimer) {
-        TimerScreen(
-            viewModel = timerViewModel,
-            onClose = { showTimer = false }
-        )
-        return
-    }
+    HabitusTheme(darkTheme = useDarkTheme) {
+        val context = LocalContext.current
+        var isUnlocked by rememberSaveable { mutableStateOf(!settings.appLockEnabled) }
 
-    Scaffold(
-        bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                HabitusTab.entries.forEach { tab ->
-                    NavigationBarItem(
-                        selected = selectedTab == tab,
-                        onClick = { selectedTab = tab },
-                        icon = { Icon(imageVector = tab.icon, contentDescription = tab.label) },
-                        label = { Text(tab.label) }
+        LaunchedEffect(settings.appLockEnabled) {
+            if (!settings.appLockEnabled) {
+                isUnlocked = true
+            } else if (!isUnlocked && context is FragmentActivity && BiometricLockHelper.canAuthenticate(context)) {
+                BiometricLockHelper.authenticate(
+                    activity = context,
+                    onSuccess = { isUnlocked = true }
+                )
+            }
+        }
+
+        if (settings.appLockEnabled && !isUnlocked) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Default.Lock, contentDescription = "Locked")
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text("Habitus is locked", style = MaterialTheme.typography.titleMedium)
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Button(onClick = {
+                        if (context is FragmentActivity) {
+                            BiometricLockHelper.authenticate(
+                                activity = context,
+                                onSuccess = { isUnlocked = true }
+                            )
+                        }
+                    }) {
+                        Text("Unlock")
+                    }
+                }
+            }
+            return@HabitusTheme
+        }
+
+        var selectedTab by rememberSaveable { mutableStateOf(HabitusTab.Tracker) }
+        var showReports by rememberSaveable { mutableStateOf(false) }
+        var showTimer by rememberSaveable { mutableStateOf(false) }
+        var settingsStatus by remember { mutableStateOf<String?>(null) }
+        val scope = rememberCoroutineScope()
+
+        val trackerViewModel: TrackerViewModel = viewModel(
+            factory = TrackerViewModel.Factory(habitRepository)
+        )
+        val tasksViewModel: TasksViewModel = viewModel(
+            factory = TasksViewModel.Factory(taskRepository)
+        )
+        val reportsViewModel: ReportsViewModel = viewModel(
+            factory = ReportsViewModel.Factory(
+                habitDao = database.habitDao(),
+                habitEntryDao = database.habitEntryDao(),
+                overrideDao = database.habitPeriodOverrideDao()
+            )
+        )
+        val timerViewModel: TimerViewModel = viewModel(
+            factory = TimerViewModel.Factory(habitRepository)
+        )
+        val journalViewModel: JournalViewModel = viewModel(
+            factory = JournalViewModel.Factory(journalRepository, habitRepository)
+        )
+        val scheduleViewModel: ScheduleViewModel = viewModel(
+            factory = ScheduleViewModel.Factory(
+                reminderDao = database.reminderDao(),
+                habitRepository = habitRepository,
+                taskRepository = taskRepository,
+                reminderScheduler = reminderScheduler
+            )
+        )
+
+        if (showReports) {
+            ReportsScreen(
+                viewModel = reportsViewModel,
+                onClose = { showReports = false }
+            )
+            return@HabitusTheme
+        }
+
+        if (showTimer) {
+            TimerScreen(
+                viewModel = timerViewModel,
+                onClose = { showTimer = false }
+            )
+            return@HabitusTheme
+        }
+
+        Scaffold(
+            bottomBar = {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                    HabitusTab.entries.forEach { tab ->
+                        NavigationBarItem(
+                            selected = selectedTab == tab,
+                            onClick = { selectedTab = tab },
+                            icon = { Icon(imageVector = tab.icon, contentDescription = tab.label) },
+                            label = { Text(tab.label) }
+                        )
+                    }
+                }
+            }
+        ) { innerPadding ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            ) {
+                when (selectedTab) {
+                    HabitusTab.Tracker -> TrackerScreen(
+                        viewModel = trackerViewModel,
+                        tasksViewModel = tasksViewModel,
+                        customViewRepository = customViewRepository,
+                        onOpenReports = { showReports = true },
+                        onOpenTimer = { showTimer = true }
+                    )
+                    HabitusTab.Journal -> JournalScreen(viewModel = journalViewModel)
+                    HabitusTab.Schedule -> ScheduleScreen(viewModel = scheduleViewModel)
+                    HabitusTab.Settings -> SettingsScreen(
+                        settings = settings,
+                        onThemeSelected = settingsRepository::setTheme,
+                        onStartDaySelected = settingsRepository::setStartDayOfWeek,
+                        onAppLockToggled = settingsRepository::setAppLockEnabled,
+                        onExportJson = {},
+                        onImportJson = {},
+                        statusMessage = settingsStatus,
+                        onExportUriSelected = { uri: Uri ->
+                            scope.launch {
+                                settingsStatus = withContext(Dispatchers.IO) {
+                                    runCatching {
+                                        val habits = habitRepository.observeDayProgress().first().map { it.habit }
+                                        val tasks = taskRepository.observeAllTasks().first()
+                                        val notes = journalRepository.observeFilteredNotes().first()
+                                        val json = JsonBackupSerializer.serialize(
+                                            HabitusBackupPayload(
+                                                habits = habits,
+                                                entries = emptyList(),
+                                                tasks = tasks,
+                                                notes = notes,
+                                                settings = settings
+                                            )
+                                        )
+                                        context.contentResolver.openOutputStream(uri)?.use {
+                                            it.write(json.toByteArray())
+                                        }
+                                        "Backup exported successfully"
+                                    }.getOrElse { "Export failed: ${it.message}" }
+                                }
+                            }
+                        },
+                        onImportUriSelected = { uri: Uri ->
+                            scope.launch {
+                                settingsStatus = withContext(Dispatchers.IO) {
+                                    runCatching {
+                                        val json = context.contentResolver.openInputStream(uri)
+                                            ?.bufferedReader()
+                                            ?.use { it.readText() }
+                                            ?: error("Unable to read file")
+                                        val payload = JsonBackupSerializer.deserialize(json)
+                                        payload.habits.forEach { habitRepository.saveHabit(it) }
+                                        payload.tasks.forEach { taskRepository.saveTask(it) }
+                                        payload.notes.forEach { journalRepository.saveNote(it, logToLinkedHabit = false) }
+                                        settingsRepository.setTheme(payload.settings.theme)
+                                        settingsRepository.setStartDayOfWeek(payload.settings.startDayOfWeek)
+                                        settingsRepository.setAppLockEnabled(payload.settings.appLockEnabled)
+                                        "Backup imported (${payload.habits.size} habits, ${payload.tasks.size} tasks)"
+                                    }.getOrElse { "Import failed: ${it.message}" }
+                                }
+                            }
+                        }
                     )
                 }
             }
         }
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
-            when (selectedTab) {
-                HabitusTab.Tracker -> TrackerScreen(
-                    viewModel = trackerViewModel,
-                    tasksViewModel = tasksViewModel,
-                    customViewRepository = customViewRepository,
-                    onOpenReports = { showReports = true },
-                    onOpenTimer = { showTimer = true }
-                )
-                HabitusTab.Journal -> JournalScreen(viewModel = journalViewModel)
-                HabitusTab.Schedule -> PlaceholderTab("Schedule")
-                HabitusTab.Settings -> PlaceholderTab("Settings")
-            }
-        }
-    }
-}
-
-@Composable
-private fun PlaceholderTab(title: String) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = "$title — coming next",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
     }
 }
