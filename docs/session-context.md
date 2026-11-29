@@ -4,7 +4,7 @@ Persistent handoff between sessions. Keep this file updated after major mileston
 
 ## Current State
 
-- **Phase:** Cleanroom reverse engineering complete (Sessions 1–4 in `.scratch/re-hellohabit/spec.md`). Ready for architecture/ticketing (`/to-tickets` or `/plan`) and Android project scaffolding when the user confirms.
+- **Phase:** Cleanroom reverse engineering complete (`.scratch/re-hellohabit/spec.md`) and MVP broken down into 13 vertical-slice tickets under `.scratch/mvp/issues/` (`01`..`13`). Ready to start Ticket `01` (walking skeleton) upon explicit user confirmation.
 - **Implementation status:** Not started (awaiting explicit user confirmation before any code implementation).
 
 ## Decisions Made
