@@ -143,11 +143,15 @@ class HabitRepository(
         }
     }
 
-    suspend fun updateEntryAmount(entry: HabitEntry, newAmount: Int) {
+    suspend fun updateEntryAmount(
+        entry: HabitEntry,
+        newAmount: Int,
+        newTimestampMillis: Long = entry.timestampMillis
+    ) {
         habitEntryDao.upsert(
             entry.copy(
                 amount = newAmount.coerceAtLeast(1),
-                timestampMillis = System.currentTimeMillis()
+                timestampMillis = newTimestampMillis
             ).toEntity()
         )
     }

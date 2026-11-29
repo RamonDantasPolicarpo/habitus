@@ -42,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -142,6 +143,8 @@ fun SettingsScreen(
     }
 
     var weekDayMenuExpanded by remember { mutableStateOf(false) }
+    var languageMenuExpanded by remember { mutableStateOf(false) }
+    val uriHandler = LocalUriHandler.current
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -190,28 +193,42 @@ fun SettingsScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                Text(
-                    text = strings.languageLabel,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    AppLanguage.entries.forEachIndexed { index, lang ->
-                        SegmentedButton(
-                            shape = SegmentedButtonDefaults.itemShape(
-                                index = index,
-                                count = AppLanguage.entries.size
-                            ),
-                            onClick = { onLanguageSelected?.invoke(lang) },
-                            selected = settings.language == lang
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = strings.languageLabel,
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Box {
+                        TextButton(onClick = { languageMenuExpanded = true }) {
+                            Text(text = settings.language.label)
+                            Icon(
+                                imageVector = Icons.Default.ArrowDropDown,
+                                contentDescription = strings.languageLabel
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = languageMenuExpanded,
+                            onDismissRequest = { languageMenuExpanded = false }
                         ) {
-                            Text(text = lang.label)
+                            AppLanguage.entries.forEach { lang ->
+                                DropdownMenuItem(
+                                    text = { Text(text = lang.label) },
+                                    onClick = {
+                                        languageMenuExpanded = false
+                                        onLanguageSelected?.invoke(lang)
+                                    }
+                                )
+                            }
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -362,7 +379,7 @@ fun SettingsScreen(
                         },
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text(text = "Export JSON")
+                        Text(text = strings.exportJson)
                     }
                     OutlinedButton(
                         onClick = {
@@ -376,7 +393,7 @@ fun SettingsScreen(
                         },
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text(text = "Import JSON")
+                        Text(text = strings.importJson)
                     }
                 }
                 if (!statusMessage.isNullOrBlank()) {
@@ -386,6 +403,23 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary
                     )
+                }
+            }
+
+            SettingsSectionCard(title = strings.aboutSection) {
+                Text(
+                    text = strings.aboutDescription,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                OutlinedButton(
+                    onClick = {
+                        uriHandler.openUri("https://github.com/RamonDantasPolicarpo/habitus")
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(text = strings.githubRepoLabel)
                 }
             }
         }

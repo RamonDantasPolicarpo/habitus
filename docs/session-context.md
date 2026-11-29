@@ -41,11 +41,13 @@ Persistent handoff between sessions. Keep this file updated after major mileston
 
 ## Open Decisions
 
-- **Next Session — Device Testing & Remaining UI Polish:**
-  - Collect user's list of remaining visual/UX issues spotted after installing `2b400ca` on device and fix them.
-  - Optional: add `README.md` screenshots once the remaining UI polish is finalized (e.g., via `adb exec-out screencap` or Compose screenshot tests).
-- **Widgets (Post-MVP):** Jetpack Glance vs `RemoteViews` (evaluate flexibility vs simplicity after UI polish).
-- **GitHub Remote & Release Keystore Secrets:** Needed when configuring CI/CD.
+- **Future Features / Backlog:**
+  - **Journal Consolidated Activity Summary:** Design a summarized daily/habit progress view in Journal (avoiding noisy per-tap entry clutter).
+  - **Google Calendar Sync:** Evaluate syncing scheduled habits/tasks with Google Calendar.
+  - **Health Connect Manual Sync Button:** Add manual "Sync Health Connect now" trigger in Settings (and/or Health Connect status panel).
+  - **Widgets (Post-MVP):** Jetpack Glance vs `RemoteViews` (evaluate flexibility vs simplicity).
+  - **README Screenshots:** Add 2–3 real device screenshots once final UI tweaks settle.
+  - **GitHub Remote & Release Keystore Secrets:** Needed when configuring CI/CD.
 
 ## Available Assets & Tools
 

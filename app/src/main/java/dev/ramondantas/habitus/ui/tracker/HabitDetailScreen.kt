@@ -6,9 +6,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -84,6 +86,7 @@ import dev.ramondantas.habitus.ui.theme.LocalHabitusStrings
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -105,7 +108,7 @@ fun HabitDetailScreen(
     onEditHabit: () -> Unit,
     onDeleteHabit: () -> Unit,
     onSetOverride: (PeriodOverrideState?) -> Unit,
-    onUpdateEntryAmount: (HabitEntry, Int) -> Unit,
+    onUpdateEntryAmount: (HabitEntry, Int, Long) -> Unit,
     onDeleteEntry: (String) -> Unit
 ) {
     val strings = LocalHabitusStrings.current
@@ -310,8 +313,8 @@ fun HabitDetailScreen(
         EditEntryDialog(
             entry = entry,
             onDismiss = { editingEntry = null },
-            onSave = { newAmount ->
-                onUpdateEntryAmount(entry, newAmount)
+            onSave = { newAmount, newTimestampMillis ->
+                onUpdateEntryAmount(entry, newAmount, newTimestampMillis)
                 editingEntry = null
             }
         )
@@ -559,7 +562,7 @@ private fun TrackTab(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = strings.skipped,
+                        text = strings.skipAction,
                         style = MaterialTheme.typography.labelLarge,
                         color = if (progress.isSkipped) onHabitColor else MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
@@ -592,7 +595,7 @@ private fun TrackTab(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = strings.failed,
+                        text = strings.failAction,
                         style = MaterialTheme.typography.labelLarge,
                         color = if (progress.isFailed) Color.White else MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
@@ -1039,20 +1042,26 @@ private fun StatsTab(
         )
 
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Max),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             RecordCard(
                 title = strings.currentStreak,
                 value = "${progress.activeStreak} ${strings.daysUnit}",
                 subtitle = null,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
             )
             RecordCard(
                 title = strings.dailyRecord,
                 value = habit.unit.format(summary.dailyRecord, habit.customUnitLabel),
                 subtitle = summary.dailyRecordDate?.format(dateFormatter),
-                modifier = Modifier.weight(1f)
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
             )
         }
     }
@@ -1161,8 +1170,11 @@ private fun RecordCard(
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
     ) {
         Column(
-            modifier = Modifier.padding(vertical = 14.dp, horizontal = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(vertical = 14.dp, horizontal = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
             Text(
                 text = title,
@@ -1310,29 +1322,80 @@ private fun InsertAmountDialog(
 private fun EditEntryDialog(
     entry: HabitEntry,
     onDismiss: () -> Unit,
-    onSave: (Int) -> Unit
+    onSave: (Int, Long) -> Unit
 ) {
     val strings = LocalHabitusStrings.current
+    val zone = remember { ZoneId.systemDefault() }
+    val initialTime = remember(entry.id) {
+        Instant.ofEpochMilli(entry.timestampMillis).atZone(zone).toLocalTime()
+    }
     var amountText by remember(entry.id) { mutableStateOf(entry.amount.toString()) }
+    var hourText by remember(entry.id) { mutableStateOf("%02d".format(initialTime.hour)) }
+    var minuteText by remember(entry.id) { mutableStateOf("%02d".format(initialTime.minute)) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(strings.editEntry) },
         text = {
-            OutlinedTextField(
-                value = amountText,
-                onValueChange = { value -> amountText = value.filter { it.isDigit() } },
-                label = { Text(strings.amount) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = amountText,
+                    onValueChange = { value -> amountText = value.filter { it.isDigit() } },
+                    label = { Text(strings.amount) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    text = strings.entryTimeLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = hourText,
+                        onValueChange = { value ->
+                            val digits = value.filter { it.isDigit() }.take(2)
+                            hourText = digits
+                        },
+                        label = { Text("HH") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(":", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    OutlinedTextField(
+                        value = minuteText,
+                        onValueChange = { value ->
+                            val digits = value.filter { it.isDigit() }.take(2)
+                            minuteText = digits
+                        },
+                        label = { Text("mm") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
         },
         confirmButton = {
             TextButton(
                 onClick = {
-                    val parsed = amountText.toIntOrNull()
-                    if (parsed != null && parsed > 0) onSave(parsed)
+                    val parsedAmount = amountText.toIntOrNull()
+                    val parsedHour = (hourText.toIntOrNull() ?: initialTime.hour).coerceIn(0, 23)
+                    val parsedMinute = (minuteText.toIntOrNull() ?: initialTime.minute).coerceIn(0, 59)
+                    if (parsedAmount != null && parsedAmount > 0) {
+                        val updatedMillis = LocalDate.ofEpochDay(entry.epochDay)
+                            .atTime(LocalTime.of(parsedHour, parsedMinute))
+                            .atZone(zone)
+                            .toInstant()
+                            .toEpochMilli()
+                        onSave(parsedAmount, updatedMillis)
+                    }
                 }
             ) {
                 Text(strings.save)

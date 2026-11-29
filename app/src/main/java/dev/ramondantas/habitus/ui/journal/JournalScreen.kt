@@ -142,6 +142,7 @@ fun JournalScreen(
                     }
                 },
                 singleLine = true,
+                shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth()
             )
 

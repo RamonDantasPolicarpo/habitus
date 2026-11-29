@@ -100,9 +100,13 @@ class TrackerViewModel(
     fun observeEntriesForHabit(habitId: String): Flow<List<HabitEntry>> =
         repository.observeEntriesForHabit(habitId)
 
-    fun updateEntryAmount(entry: HabitEntry, newAmount: Int) {
+    fun updateEntryAmount(
+        entry: HabitEntry,
+        newAmount: Int,
+        newTimestampMillis: Long = entry.timestampMillis
+    ) {
         viewModelScope.launch {
-            repository.updateEntryAmount(entry, newAmount)
+            repository.updateEntryAmount(entry, newAmount, newTimestampMillis)
         }
     }
 

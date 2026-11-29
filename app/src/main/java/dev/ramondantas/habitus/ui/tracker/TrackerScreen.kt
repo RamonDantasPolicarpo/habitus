@@ -161,7 +161,9 @@ fun TrackerScreen(
                 selectedHabitId = null
             },
             onSetOverride = { state -> viewModel.setPeriodOverride(selectedHabitProgress.habit, state) },
-            onUpdateEntryAmount = { entry, newAmount -> viewModel.updateEntryAmount(entry, newAmount) },
+            onUpdateEntryAmount = { entry, newAmount, newTimestampMillis ->
+                viewModel.updateEntryAmount(entry, newAmount, newTimestampMillis)
+            },
             onDeleteEntry = { entryId -> viewModel.deleteEntry(entryId) }
         )
         editorHabit?.let { editing ->
@@ -585,6 +587,7 @@ private fun HabitCard(
                 ) {
                     Box(
                         modifier = Modifier
+                            .weight(1f, fill = false)
                             .clip(RoundedCornerShape(10.dp))
                             .background(habitColor)
                             .padding(horizontal = 12.dp, vertical = 7.dp)
@@ -604,6 +607,8 @@ private fun HabitCard(
 
                     StreakBadge(streak = item.activeStreak, accentColor = habitColor, active = item.isCompleted)
                 }
+
+                Spacer(modifier = Modifier.width(8.dp))
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val statusText = when {
