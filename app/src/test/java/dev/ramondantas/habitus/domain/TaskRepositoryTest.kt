@@ -139,6 +139,34 @@ class TaskRepositoryTest {
     }
 
     @Test
+    fun `repro - allTasks after completing repeating task on today should reflect completed occurrence or keep visible`() = runTest {
+        val dao = FakeTaskDao()
+        val repository = TaskRepository(dao)
+        val today = LocalDate.of(2026, 11, 29)
+
+        val dailyTask = repository.saveTask(
+            TaskItem(
+                title = "Fazer PCyber",
+                colorArgb = 0xFF60A5FA,
+                dueEpochDay = today.toEpochDay(),
+                repeatType = TaskRepeatType.DAILY
+            )
+        )
+
+        repository.toggleTaskCompletion(dailyTask, today)
+
+        val dayTasks = repository.observeTasksForDay(today).first()
+        assertEquals(1, dayTasks.size)
+        assertTrue(dayTasks.single().isCompleted)
+
+        val allTasks = repository.observeAllTasksWithCompletions().first()
+        assertTrue(
+            "Expected a completed occurrence for today in allTasks, got: $allTasks",
+            allTasks.any { it.isCompleted && it.dueEpochDay == today.toEpochDay() }
+        )
+    }
+
+    @Test
     fun `weekly and monthly repeating tasks advance by week and month`() = runTest {
         val dao = FakeTaskDao()
         val repository = TaskRepository(dao)

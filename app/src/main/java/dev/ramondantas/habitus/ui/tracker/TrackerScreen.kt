@@ -374,7 +374,14 @@ fun TrackerScreen(
                     item(key = "tasks_section") {
                         TasksSection(
                             tasks = displayedTasks,
-                            onToggleTask = { task -> tasksViewModel.toggleTaskCompletion(task) },
+                            onToggleTask = { task ->
+                                val targetDate = if (showAllTasks) {
+                                    task.dueEpochDay?.let(LocalDate::ofEpochDay) ?: selectedDate
+                                } else {
+                                    selectedDate
+                                }
+                                tasksViewModel.toggleTaskCompletion(task, targetDate)
+                            },
                             onEditTask = { task -> editingTask = task },
                             onAddTask = { showCreateTaskDialog = true }
                         )

@@ -56,6 +56,32 @@ class TaskRepository(
         }
     }
 
+    fun observeAllTasksWithCompletions(): Flow<List<TaskItem>> {
+        return combine(
+            taskDao.observeActiveTasks(),
+            taskDao.observeCompletions()
+        ) { entities, completions ->
+            val completionsByTask = completions.groupBy { it.taskId }
+            entities
+                .filter { it.deletedAtMillis == null }
+                .map { it.toDomain() }
+                .flatMap { task ->
+                    if (task.repeatType == TaskRepeatType.NONE) {
+                        listOf(task)
+                    } else {
+                        val completedOccurrences = completionsByTask[task.id].orEmpty().map { record ->
+                            task.copy(
+                                dueEpochDay = record.completedEpochDay,
+                                isCompleted = true,
+                                completedAtMillis = record.completedAtMillis
+                            )
+                        }
+                        listOf(task) + completedOccurrences
+                    }
+                }
+        }
+    }
+
     fun observeCompletions(): Flow<List<TaskOccurrence>> {
         return taskDao.observeCompletions().map { records ->
             records.map { it.toDomain() }

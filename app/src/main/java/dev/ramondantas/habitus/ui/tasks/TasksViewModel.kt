@@ -31,7 +31,7 @@ class TasksViewModel(
             initialValue = emptyList()
         )
 
-    val allTasks: StateFlow<List<TaskItem>> = repository.observeAllTasks()
+    val allTasks: StateFlow<List<TaskItem>> = repository.observeAllTasksWithCompletions()
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
@@ -55,8 +55,8 @@ class TasksViewModel(
         }
     }
 
-    fun toggleTaskCompletion(task: TaskItem) {
-        val date = _selectedDate.value
+    fun toggleTaskCompletion(task: TaskItem, occurrenceDate: LocalDate? = null) {
+        val date = occurrenceDate ?: _selectedDate.value
         viewModelScope.launch {
             repository.toggleTaskCompletion(task, date)
         }
