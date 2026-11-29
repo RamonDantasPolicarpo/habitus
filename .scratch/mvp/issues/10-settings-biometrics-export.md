@@ -4,9 +4,9 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Settings tab lets user switch theme (`System`, `Light`, `Dark`) and `startDayOfWeek`
-- [ ] Enabling App Lock prompts biometric/device credential on app launch/resume
-- [ ] User can export all **Habit**s, **HabitEntry** records, Tasks, Journal notes, and Settings to a JSON file and import/restore from it
-- [ ] Unit tests verify JSON export/import round-trip serialization and schema compatibility
+- [x] Settings tab lets user switch theme (`System`, `Light`, `Dark`) and `startDayOfWeek`
+- [x] Enabling App Lock prompts biometric/device credential on app launch/resume
+- [x] User can export all **Habit**s, **HabitEntry** records, Tasks, Journal notes, and Settings to a JSON file and import/restore from it
+- [x] Unit tests verify JSON export/import round-trip serialization and schema compatibility
