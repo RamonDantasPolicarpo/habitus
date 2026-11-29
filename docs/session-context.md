@@ -23,12 +23,12 @@ Persistent handoff between sessions. Keep this file updated after major mileston
 - **Google Drive Sync (ADR-0001):** Hidden `appDataFolder`, automatic sync on app open and local changes (debounced when online) + periodic `WorkManager` (~6h) + manual "Sync now" trigger; additive UUID+timestamp merge for `HabitEntry`, LWW for `Habit` fields, and `deletedAt` tombstones for deletions.
 - **Release Automation:** GitHub Actions workflow triggered by `v*` tags and `workflow_dispatch` to build, sign (via GitHub Secrets keystore), and publish a GitHub Release with the `.apk` attached.
 - **Scope Boundary:** MVP = full Hello Habit feature parity (no paywall) + offline-first + Google Drive sync. Post-MVP = Home-screen widgets (e.g., configurable per-habit activity heatmap) and new custom features.
+- **Android `applicationId`:** `dev.ramondantas.habitus`.
 - **Craft Anything:** Verified up to date by the user.
 
 ## Open Decisions
 
 - **Widgets (Post-MVP):** Jetpack Glance vs `RemoteViews` (evaluate flexibility vs simplicity after MVP).
-- **Android `applicationId` & Package Name:** To be chosen before Android project scaffolding and Google Cloud OAuth setup.
 - **GitHub Remote & Release Keystore Secrets:** Needed when configuring CI/CD.
 
 ## Available Assets & Tools
