@@ -4,10 +4,10 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] App compiles, launches on Android (API 28+), and renders the 4-tab bottom bar with Habitus light/dark theme
-- [ ] User can create a `COUNT` **Habit** with name, color, and daily target count
-- [ ] Today View displays the **Habit** card with progress bar, name pill, and `+` action button
-- [ ] Tapping `+` persists a **HabitEntry** locally and survives app restart
-- [ ] Unit tests cover **Habit** creation and **HabitEntry** daily progress calculation
+- [x] App compiles, launches on Android (API 28+), and renders the 4-tab bottom bar with Habitus light/dark theme
+- [x] User can create a `COUNT` **Habit** with name, color, and daily target count
+- [x] Today View displays the **Habit** card with progress bar, name pill, and `+` action button
+- [x] Tapping `+` persists a **HabitEntry** locally and survives app restart
+- [x] Unit tests cover **Habit** creation and **HabitEntry** daily progress calculation

@@ -1,0 +1,85 @@
+package dev.ramondantas.habitus.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Book
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.CheckBox
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.ramondantas.habitus.data.repository.HabitRepository
+import dev.ramondantas.habitus.ui.tracker.TrackerScreen
+import dev.ramondantas.habitus.ui.tracker.TrackerViewModel
+
+enum class HabitusTab(val label: String, val icon: ImageVector) {
+    Tracker("Tracker", Icons.Default.CheckBox),
+    Journal("Journal", Icons.Default.Book),
+    Schedule("Schedule", Icons.Default.CalendarMonth),
+    Settings("Settings", Icons.Default.Settings)
+}
+
+@Composable
+fun HabitusApp(habitRepository: HabitRepository) {
+    var selectedTab by rememberSaveable { mutableStateOf(HabitusTab.Tracker) }
+    val trackerViewModel: TrackerViewModel = viewModel(
+        factory = TrackerViewModel.Factory(habitRepository)
+    )
+
+    Scaffold(
+        bottomBar = {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                HabitusTab.entries.forEach { tab ->
+                    NavigationBarItem(
+                        selected = selectedTab == tab,
+                        onClick = { selectedTab = tab },
+                        icon = { Icon(imageVector = tab.icon, contentDescription = tab.label) },
+                        label = { Text(tab.label) }
+                    )
+                }
+            }
+        }
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            when (selectedTab) {
+                HabitusTab.Tracker -> TrackerScreen(viewModel = trackerViewModel)
+                HabitusTab.Journal -> PlaceholderTab("Journal")
+                HabitusTab.Schedule -> PlaceholderTab("Schedule")
+                HabitusTab.Settings -> PlaceholderTab("Settings")
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlaceholderTab(title: String) {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = "$title — coming next",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}

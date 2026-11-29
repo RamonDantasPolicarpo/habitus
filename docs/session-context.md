@@ -4,8 +4,8 @@ Persistent handoff between sessions. Keep this file updated after major mileston
 
 ## Current State
 
-- **Phase:** Cleanroom reverse engineering complete (`.scratch/re-hellohabit/spec.md`) and MVP broken down into 13 vertical-slice tickets under `.scratch/mvp/issues/` (`01`..`13`). Ready to start Ticket `01` (walking skeleton) upon explicit user confirmation.
-- **Implementation status:** Not started (awaiting explicit user confirmation before any code implementation).
+- **Phase:** Ticket `01` (walking skeleton) implemented, tested, and built (`assembleDebug`). Ready for next unblocked tickets: `02` (week strip, goals, streaks), `05` (tasks), `10` (settings/lock/JSON), or `13` (GitHub Actions release CI).
+- **Implementation status:** Ticket `01` complete (`testDebugUnitTest` + `assembleDebug` passing).
 
 ## Decisions Made
 
