@@ -4,8 +4,8 @@ Persistent handoff between sessions. Keep this file updated after major mileston
 
 ## Current State
 
-- **Phase:** Ticket `02` (week strip, full habit goals/schedules, skip/fail, streaks) implemented and verified (`testDebugUnitTest` + `assembleDebug`). Unblocked tickets: `03` (GitHub heatmap & Reports), `04` (Quit/Since), `05` (Tasks), `07` (Timer), `08` (Journal), `10` (Settings/Lock/JSON), `11` (Health Connect), `13` (Release CI).
-- **Implementation status:** Tickets `01` and `02` complete.
+- **Phase:** Tickets `03` (GitHub heatmap & Reports), `04` (Quit/Since habits), and `05` (Tasks: To-Do List & All Tasks) implemented and verified (`testDebugUnitTest` + `assembleDebug`). Unblocked tickets: `06` (Custom Views/Tags), `07` (Timer), `08` (Journal/Mood), `09` (Calendar/Reminders), `10` (Settings/Lock/JSON), `11` (Health Connect), `13` (Release CI).
+- **Implementation status:** Tickets `01`–`05` complete.
 
 ## Decisions Made
 
@@ -24,6 +24,7 @@ Persistent handoff between sessions. Keep this file updated after major mileston
 - **Release Automation:** GitHub Actions workflow triggered by `v*` tags and `workflow_dispatch` to build, sign (via GitHub Secrets keystore), and publish a GitHub Release with the `.apk` attached.
 - **Scope Boundary:** MVP = full Hello Habit feature parity (no paywall) + offline-first + Google Drive sync. Post-MVP = Home-screen widgets (e.g., configurable per-habit activity heatmap) and new custom features.
 - **Android `applicationId`:** `dev.ramondantas.habitus`.
+- **Localization Scope:** Personal use — PT-BR primary (max PT-BR + EN), no complex in-app language-override machinery needed.
 - **Craft Anything:** Verified up to date by the user.
 
 ## Open Decisions

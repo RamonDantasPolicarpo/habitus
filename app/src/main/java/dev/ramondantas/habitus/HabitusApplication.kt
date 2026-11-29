@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.room.Room
 import dev.ramondantas.habitus.data.local.HabitusDatabase
 import dev.ramondantas.habitus.data.repository.HabitRepository
+import dev.ramondantas.habitus.data.repository.TaskRepository
 
 class HabitusApplication : Application() {
     val database: HabitusDatabase by lazy {
@@ -20,5 +21,9 @@ class HabitusApplication : Application() {
             habitEntryDao = database.habitEntryDao(),
             overrideDao = database.habitPeriodOverrideDao()
         )
+    }
+
+    val taskRepository: TaskRepository by lazy {
+        TaskRepository(taskDao = database.taskDao())
     }
 }

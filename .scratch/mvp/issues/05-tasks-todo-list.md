@@ -4,9 +4,9 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] User can create, edit, and delete one-off and repeating tasks with optional due date/time, list, and color
-- [ ] Today View displays due/scheduled tasks in a collapsible `To-Do List` section with count badge
-- [ ] Completing a repeating task advances or generates the next occurrence without losing completion history
-- [ ] Unit tests verify repeating task occurrence generation and completion gating
+- [x] User can create, edit, and delete one-off and repeating tasks with optional due date/time, list, and color
+- [x] Today View displays due/scheduled tasks in a collapsible `To-Do List` section with count badge
+- [x] Completing a repeating task advances or generates the next occurrence without losing completion history
+- [x] Unit tests verify repeating task occurrence generation and completion gating

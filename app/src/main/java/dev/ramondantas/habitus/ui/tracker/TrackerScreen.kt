@@ -25,10 +25,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -38,6 +40,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,6 +61,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ramondantas.habitus.domain.model.Habit
 import dev.ramondantas.habitus.domain.model.HabitDayProgress
 import dev.ramondantas.habitus.domain.model.PeriodOverrideState
+import dev.ramondantas.habitus.domain.model.TaskItem
+import dev.ramondantas.habitus.domain.model.TrackingType
+import dev.ramondantas.habitus.ui.tasks.TaskEditorDialog
+import dev.ramondantas.habitus.ui.tasks.TasksSection
+import dev.ramondantas.habitus.ui.tasks.TasksViewModel
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -68,15 +76,29 @@ import java.util.Locale
 @Composable
 fun TrackerScreen(
     viewModel: TrackerViewModel,
+    tasksViewModel: TasksViewModel,
+    onOpenReports: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val selectedDate by viewModel.selectedDate.collectAsStateWithLifecycle()
     val habits by viewModel.habits.collectAsStateWithLifecycle()
+    val dayTasks by tasksViewModel.tasksForSelectedDate.collectAsStateWithLifecycle()
+    val allTasks by tasksViewModel.allTasks.collectAsStateWithLifecycle()
+
+    LaunchedEffect(selectedDate) {
+        tasksViewModel.selectDate(selectedDate)
+    }
+
     var editorHabit by remember { mutableStateOf<Habit?>(null) }
     var showCreateDialog by remember { mutableStateOf(false) }
+    var showAllTasks by remember { mutableStateOf(false) }
+    var showCreateTaskDialog by remember { mutableStateOf(false) }
+    var editingTask by remember { mutableStateOf<TaskItem?>(null) }
 
     val today = LocalDate.now()
-    val headerTitle = if (selectedDate == today) {
+    val headerTitle = if (showAllTasks) {
+        "All Tasks"
+    } else if (selectedDate == today) {
         "Today"
     } else {
         selectedDate.format(DateTimeFormatter.ofPattern("EEE, MMM d"))
@@ -86,11 +108,16 @@ fun TrackerScreen(
         modifier = modifier.fillMaxSize(),
         floatingActionButton = {
             FloatingActionButton(
-                onClick = { showCreateDialog = true },
+                onClick = {
+                    if (showAllTasks) showCreateTaskDialog = true else showCreateDialog = true
+                },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary
             ) {
-                Icon(imageVector = Icons.Default.Add, contentDescription = "New Habit")
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = if (showAllTasks) "New Task" else "New Habit"
+                )
             }
         }
     ) { innerPadding ->
@@ -106,78 +133,120 @@ fun TrackerScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    text = headerTitle,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
-                )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (selectedDate != today) {
-                        TextButton(onClick = viewModel::jumpToToday) {
-                            Text("Today")
-                        }
+                    IconButton(onClick = onOpenReports) {
+                        Icon(Icons.Default.BarChart, contentDescription = "Habit Reports")
                     }
-                    IconButton(onClick = { viewModel.shiftWeek(-1) }) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Previous week")
-                    }
-                    IconButton(onClick = { viewModel.shiftWeek(1) }) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next week")
-                    }
-                }
-            }
-
-            WeekStrip(
-                selectedDate = selectedDate,
-                today = today,
-                onSelectDate = viewModel::selectDate
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Habits",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = "${habits.count { it.isCompleted }}/${habits.size}",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Spacer(modifier = Modifier.height(10.dp))
-
-            if (habits.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(bottom = 72.dp),
-                    contentAlignment = Alignment.Center
-                ) {
                     Text(
-                        text = "Tap + to create your first habit",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = headerTitle,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold
                     )
                 }
-            } else {
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(bottom = 88.dp)
-                ) {
-                    items(habits, key = { it.habit.id }) { item ->
-                        HabitCard(
-                            item = item,
-                            onIncrement = { viewModel.incrementHabit(item.habit) },
-                            onEdit = { editorHabit = item.habit },
-                            onSetOverride = { state -> viewModel.setPeriodOverride(item.habit, state) }
-                        )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    FilterChip(
+                        selected = showAllTasks,
+                        onClick = { showAllTasks = !showAllTasks },
+                        label = { Text("All Tasks") }
+                    )
+                    if (!showAllTasks) {
+                        if (selectedDate != today) {
+                            TextButton(onClick = viewModel::jumpToToday) {
+                                Text("Today")
+                            }
+                        }
+                        IconButton(onClick = { viewModel.shiftWeek(-1) }) {
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Previous week")
+                        }
+                        IconButton(onClick = { viewModel.shiftWeek(1) }) {
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next week")
+                        }
+                    }
+                }
+            }
+
+            if (!showAllTasks) {
+                WeekStrip(
+                    selectedDate = selectedDate,
+                    today = today,
+                    onSelectDate = viewModel::selectDate
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+
+            val visibleTasks = if (showAllTasks) allTasks else dayTasks
+
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(bottom = 88.dp)
+            ) {
+                item(key = "tasks_section") {
+                    TasksSection(
+                        tasks = visibleTasks,
+                        onToggleTask = { task -> tasksViewModel.toggleTaskCompletion(task) },
+                        onEditTask = { task -> editingTask = task },
+                        onAddTask = { showCreateTaskDialog = true }
+                    )
+                }
+
+                if (!showAllTasks) {
+                    item(key = "habits_header") {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 6.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Habits",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = "${habits.count { it.isCompleted }}/${habits.size}",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    if (habits.isEmpty()) {
+                        item(key = "habits_empty") {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 32.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "Tap + to create your first habit",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    } else {
+                        items(habits, key = { it.habit.id }) { item ->
+                            if (item.habit.trackingType == TrackingType.SINCE) {
+                                QuitHabitCard(
+                                    name = item.habit.name,
+                                    colorArgb = item.habit.colorArgb,
+                                    lastResetAtMillis = item.habit.lastResetAtMillis ?: item.habit.createdAtMillis,
+                                    milestoneMillis = item.habit.milestoneMillis,
+                                    onReset = { viewModel.resetQuitHabit(item.habit) },
+                                    onClick = { editorHabit = item.habit }
+                                )
+                            } else {
+                                HabitCard(
+                                    item = item,
+                                    onIncrement = { viewModel.incrementHabit(item.habit) },
+                                    onEdit = { editorHabit = item.habit },
+                                    onSetOverride = { state -> viewModel.setPeriodOverride(item.habit, state) }
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -201,6 +270,33 @@ fun TrackerScreen(
             onSave = { updated ->
                 viewModel.saveHabit(updated)
                 editorHabit = null
+            }
+        )
+    }
+
+    if (showCreateTaskDialog) {
+        TaskEditorDialog(
+            defaultDate = selectedDate,
+            onDismiss = { showCreateTaskDialog = false },
+            onSave = { task ->
+                tasksViewModel.saveTask(task)
+                showCreateTaskDialog = false
+            }
+        )
+    }
+
+    editingTask?.let { task ->
+        TaskEditorDialog(
+            initialTask = task,
+            defaultDate = selectedDate,
+            onDismiss = { editingTask = null },
+            onSave = { updated ->
+                tasksViewModel.saveTask(updated)
+                editingTask = null
+            },
+            onDelete = {
+                tasksViewModel.deleteTask(task.id)
+                editingTask = null
             }
         )
     }

@@ -14,7 +14,11 @@ class MainActivity : ComponentActivity() {
         val app = application as HabitusApplication
         setContent {
             HabitusTheme {
-                HabitusApp(habitRepository = app.habitRepository)
+                HabitusApp(
+                    database = app.database,
+                    habitRepository = app.habitRepository,
+                    taskRepository = app.taskRepository
+                )
             }
         }
     }

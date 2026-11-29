@@ -23,7 +23,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.ramondantas.habitus.data.local.HabitusDatabase
 import dev.ramondantas.habitus.data.repository.HabitRepository
+import dev.ramondantas.habitus.data.repository.TaskRepository
+import dev.ramondantas.habitus.ui.reports.ReportsScreen
+import dev.ramondantas.habitus.ui.reports.ReportsViewModel
+import dev.ramondantas.habitus.ui.tasks.TasksViewModel
 import dev.ramondantas.habitus.ui.tracker.TrackerScreen
 import dev.ramondantas.habitus.ui.tracker.TrackerViewModel
 
@@ -35,11 +40,35 @@ enum class HabitusTab(val label: String, val icon: ImageVector) {
 }
 
 @Composable
-fun HabitusApp(habitRepository: HabitRepository) {
+fun HabitusApp(
+    database: HabitusDatabase,
+    habitRepository: HabitRepository,
+    taskRepository: TaskRepository
+) {
     var selectedTab by rememberSaveable { mutableStateOf(HabitusTab.Tracker) }
+    var showReports by rememberSaveable { mutableStateOf(false) }
+
     val trackerViewModel: TrackerViewModel = viewModel(
         factory = TrackerViewModel.Factory(habitRepository)
     )
+    val tasksViewModel: TasksViewModel = viewModel(
+        factory = TasksViewModel.Factory(taskRepository)
+    )
+    val reportsViewModel: ReportsViewModel = viewModel(
+        factory = ReportsViewModel.Factory(
+            habitDao = database.habitDao(),
+            habitEntryDao = database.habitEntryDao(),
+            overrideDao = database.habitPeriodOverrideDao()
+        )
+    )
+
+    if (showReports) {
+        ReportsScreen(
+            viewModel = reportsViewModel,
+            onClose = { showReports = false }
+        )
+        return
+    }
 
     Scaffold(
         bottomBar = {
@@ -61,7 +90,11 @@ fun HabitusApp(habitRepository: HabitRepository) {
                 .padding(innerPadding)
         ) {
             when (selectedTab) {
-                HabitusTab.Tracker -> TrackerScreen(viewModel = trackerViewModel)
+                HabitusTab.Tracker -> TrackerScreen(
+                    viewModel = trackerViewModel,
+                    tasksViewModel = tasksViewModel,
+                    onOpenReports = { showReports = true }
+                )
                 HabitusTab.Journal -> PlaceholderTab("Journal")
                 HabitusTab.Schedule -> PlaceholderTab("Schedule")
                 HabitusTab.Settings -> PlaceholderTab("Settings")
