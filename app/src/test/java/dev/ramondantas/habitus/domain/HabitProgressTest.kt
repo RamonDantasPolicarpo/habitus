@@ -104,6 +104,36 @@ class HabitProgressTest {
         val afterDelete = repository.observeDayProgress(day).first().single()
         assertEquals(5, afterDelete.loggedAmount)
         assertEquals(1, repository.observeEntriesForHabit(habit.id).first().size)
+
+        repository.decrementHabit(habit, date = day)
+        val afterDecrement = repository.observeDayProgress(day).first().single()
+        assertEquals(4, afterDecrement.loggedAmount)
+    }
+
+    @Test
+    fun `stats calculator computes totals, averages, and records across timeframes`() {
+        val habit = Habit(id = "h1", name = "Water", colorArgb = 0xFF38BDF8, targetAmount = 4)
+        val day1 = LocalDate.of(2026, 11, 24)
+        val day2 = LocalDate.of(2026, 11, 25)
+        val entries = listOf(
+            HabitEntry(habitId = "h1", epochDay = day1.toEpochDay(), amount = 4),
+            HabitEntry(habitId = "h1", epochDay = day2.toEpochDay(), amount = 6)
+        )
+
+        val monthStats = HabitStatsCalculator.compute(
+            habit = habit,
+            entries = entries,
+            timeframe = StatsTimeframe.MONTH,
+            anchorDate = day2
+        )
+        assertEquals(10, monthStats.total)
+        assertEquals(2, monthStats.bestStreak)
+        assertEquals(day2, monthStats.bestStreakDate)
+        assertEquals(6, monthStats.dailyRecord)
+        assertEquals(day2, monthStats.dailyRecordDate)
+
+        val perDay = HabitStatsCalculator.computeAverage(10, periodDays = 10, averagePeriod = AveragePeriod.DAY)
+        assertEquals(1.0, perDay, 0.001)
     }
 
     @Test

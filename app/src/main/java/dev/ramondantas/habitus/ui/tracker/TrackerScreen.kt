@@ -155,9 +155,13 @@ fun TrackerScreen(
             .collectAsStateWithLifecycle(initialValue = emptyList())
         HabitDetailScreen(
             progress = selectedHabitProgress,
+            selectedDate = selectedDate,
             entries = habitEntries,
+            onSelectDate = viewModel::selectDate,
             onBack = { selectedHabitId = null },
             onIncrement = { viewModel.incrementHabit(selectedHabitProgress.habit) },
+            onDecrement = { viewModel.decrementHabit(selectedHabitProgress.habit) },
+            onInsertAmount = { amount -> viewModel.logCustomAmount(selectedHabitProgress.habit, amount) },
             onEditHabit = { editorHabit = selectedHabitProgress.habit },
             onDeleteHabit = {
                 viewModel.deleteHabit(selectedHabitProgress.habit)

@@ -1,7 +1,9 @@
 package dev.ramondantas.habitus.ui.tracker
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,32 +18,39 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Tag
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.TabRowDefaults
+import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -51,27 +60,51 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.ramondantas.habitus.domain.model.Habit
+import dev.ramondantas.habitus.domain.AveragePeriod
+import dev.ramondantas.habitus.domain.HabitStatsCalculator
+import dev.ramondantas.habitus.domain.StatsPoint
+import dev.ramondantas.habitus.domain.StatsTimeframe
 import dev.ramondantas.habitus.domain.model.HabitDayProgress
 import dev.ramondantas.habitus.domain.model.HabitEntry
+import dev.ramondantas.habitus.domain.model.HabitUnit
 import dev.ramondantas.habitus.domain.model.PeriodOverrideState
 import dev.ramondantas.habitus.ui.theme.LocalHabitusStrings
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.time.temporal.TemporalAdjusters
+import java.util.Locale
+import kotlin.math.max
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HabitDetailScreen(
     progress: HabitDayProgress,
+    selectedDate: LocalDate,
     entries: List<HabitEntry>,
+    onSelectDate: (LocalDate) -> Unit,
     onBack: () -> Unit,
     onIncrement: () -> Unit,
+    onDecrement: () -> Unit,
+    onInsertAmount: (Int) -> Unit,
     onEditHabit: () -> Unit,
     onDeleteHabit: () -> Unit,
     onSetOverride: (PeriodOverrideState?) -> Unit,
@@ -81,37 +114,73 @@ fun HabitDetailScreen(
     val strings = LocalHabitusStrings.current
     val habit = progress.habit
     val habitColor = Color(habit.colorArgb)
+    val onHabitColor = if (habitColor.luminance() > 0.5f) Color(0xFF0F172A) else Color.White
 
     var selectedTab by remember { mutableIntStateOf(0) }
     var menuExpanded by remember { mutableStateOf(false) }
     var editingEntry by remember { mutableStateOf<HabitEntry?>(null) }
-
-    val tabs = listOf(strings.detailTrackTab, strings.detailStatsTab, strings.detailHistoryTab)
+    var showInsertDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(12.dp)
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(habitColor)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(habit.name, fontWeight = FontWeight.Bold)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(habitColor)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Surface(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(onClick = onBack),
+                        shape = RoundedCornerShape(12.dp),
+                        color = onHabitColor.copy(alpha = 0.14f)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                                contentDescription = "Back",
+                                tint = onHabitColor
+                            )
+                        }
                     }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                actions = {
+
+                    Text(
+                        text = habit.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = onHabitColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 12.dp),
+                        textAlign = TextAlign.Center
+                    )
+
                     Box {
-                        IconButton(onClick = { menuExpanded = true }) {
-                            Icon(Icons.Default.MoreVert, contentDescription = "More")
+                        Surface(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { menuExpanded = true },
+                            shape = RoundedCornerShape(12.dp),
+                            color = onHabitColor.copy(alpha = 0.14f)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Default.MoreHoriz,
+                                    contentDescription = "Options",
+                                    tint = onHabitColor
+                                )
+                            }
                         }
                         DropdownMenu(
                             expanded = menuExpanded,
@@ -125,29 +194,6 @@ fun HabitDetailScreen(
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text(strings.skipPeriod) },
-                                onClick = {
-                                    menuExpanded = false
-                                    onSetOverride(PeriodOverrideState.SKIPPED)
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(strings.markFailed) },
-                                onClick = {
-                                    menuExpanded = false
-                                    onSetOverride(PeriodOverrideState.FAILED)
-                                }
-                            )
-                            if (progress.overrideState != null) {
-                                DropdownMenuItem(
-                                    text = { Text(strings.clearStatus) },
-                                    onClick = {
-                                        menuExpanded = false
-                                        onSetOverride(null)
-                                    }
-                                )
-                            }
-                            DropdownMenuItem(
                                 text = { Text(strings.deleteHabit, color = MaterialTheme.colorScheme.error) },
                                 onClick = {
                                     menuExpanded = false
@@ -157,7 +203,58 @@ fun HabitDetailScreen(
                         }
                     }
                 }
-            )
+
+                TabRow(
+                    selectedTabIndex = selectedTab,
+                    containerColor = habitColor,
+                    contentColor = onHabitColor,
+                    indicator = { tabPositions ->
+                        if (selectedTab < tabPositions.size) {
+                            TabRowDefaults.SecondaryIndicator(
+                                modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
+                                color = onHabitColor
+                            )
+                        }
+                    }
+                ) {
+                    Tab(
+                        selected = selectedTab == 0,
+                        onClick = { selectedTab = 0 },
+                        text = {
+                            Text(
+                                text = strings.detailTrackTab,
+                                fontWeight = if (selectedTab == 0) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    )
+                    Tab(
+                        selected = selectedTab == 1,
+                        onClick = { selectedTab = 1 },
+                        text = {
+                            Text(
+                                text = strings.detailStatsTab,
+                                fontWeight = if (selectedTab == 1) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    )
+                    Tab(
+                        selected = selectedTab == 2,
+                        onClick = { selectedTab = 2 },
+                        text = {
+                            Text(
+                                text = strings.detailHistoryTab,
+                                fontWeight = if (selectedTab == 2) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    )
+                }
+            }
         }
     ) { innerPadding ->
         Column(
@@ -165,36 +262,50 @@ fun HabitDetailScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            PrimaryTabRow(selectedTabIndex = selectedTab) {
-                tabs.forEachIndexed { index, title ->
-                    Tab(
-                        selected = selectedTab == index,
-                        onClick = { selectedTab = index },
-                        text = { Text(title) }
-                    )
-                }
-            }
-
             when (selectedTab) {
-                0 -> TrackTabContent(
+                0 -> TrackTab(
                     progress = progress,
+                    selectedDate = selectedDate,
+                    entries = entries,
                     habitColor = habitColor,
+                    onHabitColor = onHabitColor,
+                    onSelectDate = onSelectDate,
                     onIncrement = onIncrement,
-                    onSetOverride = onSetOverride
+                    onDecrement = onDecrement,
+                    onOpenInsert = { showInsertDialog = true },
+                    onSetOverride = onSetOverride,
+                    onEditEntry = { editingEntry = it },
+                    onDeleteEntry = onDeleteEntry
                 )
-                1 -> StatsTabContent(
+                1 -> StatsTab(
                     progress = progress,
                     entries = entries,
                     habitColor = habitColor
                 )
-                2 -> HistoryTabContent(
-                    habit = habit,
+                2 -> HistoryTab(
                     entries = entries,
+                    progress = progress,
                     onEditEntry = { editingEntry = it },
                     onDeleteEntry = onDeleteEntry
                 )
             }
         }
+    }
+
+    if (showInsertDialog) {
+        val unitText = if (habit.unit == HabitUnit.CUSTOM && habit.customUnitLabel.isNotBlank()) {
+            habit.customUnitLabel.trim()
+        } else {
+            habit.unit.plural
+        }
+        InsertAmountDialog(
+            unitLabel = unitText,
+            onDismiss = { showInsertDialog = false },
+            onConfirm = { amount ->
+                onInsertAmount(amount)
+                showInsertDialog = false
+            }
+        )
     }
 
     editingEntry?.let { entry ->
@@ -210,64 +321,372 @@ fun HabitDetailScreen(
 }
 
 @Composable
-private fun TrackTabContent(
+private fun TrackTab(
     progress: HabitDayProgress,
+    selectedDate: LocalDate,
+    entries: List<HabitEntry>,
     habitColor: Color,
+    onHabitColor: Color,
+    onSelectDate: (LocalDate) -> Unit,
     onIncrement: () -> Unit,
-    onSetOverride: (PeriodOverrideState?) -> Unit
+    onDecrement: () -> Unit,
+    onOpenInsert: () -> Unit,
+    onSetOverride: (PeriodOverrideState?) -> Unit,
+    onEditEntry: (HabitEntry) -> Unit,
+    onDeleteEntry: (String) -> Unit
 ) {
     val strings = LocalHabitusStrings.current
+    val habit = progress.habit
+    val locale = Locale.getDefault()
+    val monthGridDate = YearMonth.from(selectedDate)
+    val dayEntries = remember(entries, selectedDate) {
+        entries.filter { it.epochDay == selectedDate.toEpochDay() && !it.isReset }
+    }
+    val amountsByDay = remember(entries) {
+        entries.filter { !it.isReset }
+            .groupBy { it.epochDay }
+            .mapValues { (_, list) -> list.sumOf { it.amount } }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Surface(
+        MonthCalendarGrid(
+            yearMonth = monthGridDate,
+            selectedDate = selectedDate,
+            targetAmount = progress.targetAmount,
+            amountsByDay = amountsByDay,
+            habitColor = habitColor,
+            onHabitColor = onHabitColor,
+            onSelectDate = onSelectDate
+        )
+
+        // Date + streak bar
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = progress.activeStreak.toString(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Icon(
+                        imageVector = Icons.Default.LocalFireDepartment,
+                        contentDescription = null,
+                        tint = if (progress.activeStreak > 0) habitColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+
+            Surface(
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
             ) {
                 Text(
-                    text = progress.selectedDate.format(DateTimeFormatter.ofPattern("EEE, dd MMM yyyy")),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = selectedDate.format(DateTimeFormatter.ofPattern("MMMM d", locale)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(vertical = 10.dp)
                 )
-                Text(
-                    text = "${progress.loggedAmount} / ${progress.habit.unit.format(progress.targetAmount, progress.habit.customUnitLabel)}",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                LinearProgressIndicator(
-                    progress = { progress.fraction },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(8.dp)
-                        .clip(RoundedCornerShape(4.dp)),
-                    color = habitColor,
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        onClick = onIncrement,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(Icons.Default.Add, contentDescription = null)
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("+${progress.habit.incrementStep}")
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                SmallSquareButton(onClick = { onSelectDate(selectedDate.minusDays(1)) }) {
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Previous day")
+                }
+                SmallSquareButton(
+                    highlighted = selectedDate == LocalDate.now(),
+                    highlightColor = habitColor,
+                    onHighlightColor = onHabitColor,
+                    onClick = { onSelectDate(LocalDate.now()) }
+                ) {
+                    Icon(Icons.Default.CalendarToday, contentDescription = strings.today, modifier = Modifier.size(16.dp))
+                }
+                SmallSquareButton(onClick = { onSelectDate(selectedDate.plusDays(1)) }) {
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next day")
+                }
+            }
+        }
+
+        // Center - [ Progress Box ] +
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            Surface(
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(CircleShape)
+                    .clickable(enabled = progress.loggedAmount > 0, onClick = onDecrement),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (progress.loggedAmount > 0) 0.8f else 0.35f)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Default.Remove,
+                        contentDescription = "Decrement",
+                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = if (progress.loggedAmount > 0) 1f else 0.4f)
+                    )
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .size(144.dp)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)),
+                contentAlignment = Alignment.Center
+            ) {
+                val strokeColor = habitColor
+                val trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val strokePx = 4.dp.toPx()
+                    val radiusPx = 22.dp.toPx()
+                    val inset = strokePx / 2f
+                    val boxSize = Size(size.width - strokePx, size.height - strokePx)
+                    val topLeft = Offset(inset, inset)
+
+                    drawRoundRect(
+                        color = trackColor,
+                        topLeft = topLeft,
+                        size = boxSize,
+                        cornerRadius = CornerRadius(radiusPx, radiusPx),
+                        style = Stroke(
+                            width = strokePx,
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(28f, 12f), 0f)
+                        )
+                    )
+                    if (progress.fraction > 0f) {
+                        val perimeter = 2f * (boxSize.width + boxSize.height)
+                        val activeLen = perimeter * progress.fraction.coerceIn(0f, 1f)
+                        drawRoundRect(
+                            color = strokeColor,
+                            topLeft = topLeft,
+                            size = boxSize,
+                            cornerRadius = CornerRadius(radiusPx, radiusPx),
+                            style = Stroke(
+                                width = strokePx,
+                                cap = StrokeCap.Round,
+                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(activeLen, perimeter), 0f)
+                            )
+                        )
                     }
-                    OutlinedButton(
-                        onClick = {
-                            onSetOverride(if (progress.isSkipped) null else PeriodOverrideState.SKIPPED)
-                        },
-                        modifier = Modifier.weight(1f)
+                }
+
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(12.dp)
+                ) {
+                    val mainLabel = when {
+                        progress.isSkipped -> strings.skipped
+                        progress.isFailed -> strings.failed
+                        else -> habit.unit.format(progress.loggedAmount, habit.customUnitLabel)
+                    }
+                    Text(
+                        text = mainLabel,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "${strings.goalLabel}: ${habit.unit.format(progress.targetAmount, habit.customUnitLabel)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+
+            Surface(
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onIncrement),
+                shape = CircleShape,
+                color = habitColor
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "Increment",
+                        tint = onHabitColor
+                    )
+                }
+            }
+        }
+
+        // Action row below: # Insert | Skip | Fail
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Surface(
+                modifier = Modifier
+                    .weight(1.3f)
+                    .height(46.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(onClick = onOpenInsert),
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Icon(Icons.Default.Tag, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(strings.insertAmount, fontWeight = FontWeight.SemiBold)
+                }
+            }
+
+            Surface(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(46.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable {
+                        onSetOverride(if (progress.isSkipped) null else PeriodOverrideState.SKIPPED)
+                    },
+                shape = RoundedCornerShape(12.dp),
+                color = if (progress.isSkipped) habitColor else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier.padding(horizontal = 8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.FastForward,
+                        contentDescription = strings.skipPeriod,
+                        tint = if (progress.isSkipped) onHabitColor else MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = strings.skipped,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (progress.isSkipped) onHabitColor else MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            Surface(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(46.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable {
+                        onSetOverride(if (progress.isFailed) null else PeriodOverrideState.FAILED)
+                    },
+                shape = RoundedCornerShape(12.dp),
+                color = if (progress.isFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier.padding(horizontal = 8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Block,
+                        contentDescription = strings.markFailed,
+                        tint = if (progress.isFailed) Color.White else MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = strings.failed,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (progress.isFailed) Color.White else MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+
+        // Day entries list
+        if (dayEntries.isEmpty()) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+            ) {
+                Text(
+                    text = strings.noActivityDay,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(vertical = 22.dp)
+                )
+            }
+        } else {
+            val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm") }
+            val zone = remember { ZoneId.systemDefault() }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                dayEntries.forEach { entry ->
+                    val timeLabel = Instant.ofEpochMilli(entry.timestampMillis).atZone(zone).format(timeFormatter)
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
                     ) {
-                        Text(if (progress.isSkipped) strings.clearStatus else strings.skipPeriod)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column {
+                                Text(
+                                    text = habit.unit.format(entry.amount, habit.customUnitLabel),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    text = timeLabel,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Row {
+                                IconButton(onClick = { onEditEntry(entry) }) {
+                                    Icon(Icons.Default.Edit, contentDescription = strings.editEntry, modifier = Modifier.size(18.dp))
+                                }
+                                IconButton(onClick = { onDeleteEntry(entry.id) }) {
+                                    Icon(
+                                        Icons.Default.Delete,
+                                        contentDescription = strings.delete,
+                                        tint = MaterialTheme.colorScheme.error,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -276,150 +695,642 @@ private fun TrackTabContent(
 }
 
 @Composable
-private fun StatsTabContent(
+private fun MonthCalendarGrid(
+    yearMonth: YearMonth,
+    selectedDate: LocalDate,
+    targetAmount: Int,
+    amountsByDay: Map<Long, Int>,
+    habitColor: Color,
+    onHabitColor: Color,
+    onSelectDate: (LocalDate) -> Unit,
+    weekStart: DayOfWeek = DayOfWeek.MONDAY
+) {
+    val locale = Locale.getDefault()
+    val firstOfMonth = yearMonth.atDay(1)
+    val gridStart = firstOfMonth.with(TemporalAdjusters.previousOrSame(weekStart))
+    val lastOfMonth = yearMonth.atEndOfMonth()
+    val totalDays = java.time.temporal.ChronoUnit.DAYS.between(gridStart, lastOfMonth).toInt() + 1
+    val weeks = ((totalDays + 6) / 7).coerceAtLeast(5)
+
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            for (i in 0..6) {
+                val dow = weekStart.plus(i.toLong())
+                Text(
+                    text = dow.getDisplayName(TextStyle.SHORT, locale).lowercase(locale).take(3),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        for (w in 0 until weeks) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                for (d in 0..6) {
+                    val date = gridStart.plusDays((w * 7 + d).toLong())
+                    val isSelected = date == selectedDate
+                    val isCurrentMonth = YearMonth.from(date) == yearMonth
+                    val isToday = date == LocalDate.now()
+                    val amount = amountsByDay[date.toEpochDay()] ?: 0
+                    val fraction = (amount.toFloat() / targetAmount.coerceAtLeast(1)).coerceIn(0f, 1f)
+
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(34.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { onSelectDate(date) },
+                        shape = RoundedCornerShape(8.dp),
+                        color = if (isSelected) habitColor
+                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (isCurrentMonth) 0.55f else 0.25f)
+                    ) {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text(
+                                text = date.dayOfMonth.toString(),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Normal,
+                                textDecoration = if (isToday && !isSelected) TextDecoration.Underline else TextDecoration.None,
+                                color = if (isSelected) onHabitColor
+                                else if (isCurrentMonth) MaterialTheme.colorScheme.onSurface
+                                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                            )
+                            if (fraction > 0f && !isSelected) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .fillMaxWidth(0.75f * fraction)
+                                        .padding(bottom = 3.dp)
+                                        .height(2.dp)
+                                        .clip(RoundedCornerShape(1.dp))
+                                        .background(habitColor)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SmallSquareButton(
+    highlighted: Boolean = false,
+    highlightColor: Color = MaterialTheme.colorScheme.primary,
+    onHighlightColor: Color = MaterialTheme.colorScheme.onPrimary,
+    onClick: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .size(38.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(10.dp),
+        color = if (highlighted) highlightColor else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+        contentColor = if (highlighted) onHighlightColor else MaterialTheme.colorScheme.onSurface
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun StatsTab(
     progress: HabitDayProgress,
     entries: List<HabitEntry>,
     habitColor: Color
 ) {
     val strings = LocalHabitusStrings.current
-    val totalLogged = entries.sumOf { it.amount }
-    val activeDays = entries.map { it.epochDay }.distinct().size
+    val habit = progress.habit
+    val locale = Locale.getDefault()
+
+    var timeframe by remember { mutableStateOf(StatsTimeframe.MONTH) }
+    var anchorDate by remember { mutableStateOf(LocalDate.now()) }
+    var averagePeriod by remember { mutableStateOf(AveragePeriod.WEEK) }
+
+    val summary = remember(habit, entries, timeframe, anchorDate) {
+        HabitStatsCalculator.compute(
+            habit = habit,
+            entries = entries,
+            timeframe = timeframe,
+            anchorDate = anchorDate
+        )
+    }
+
+    val averageValue = remember(summary.total, summary.periodDays, averagePeriod) {
+        HabitStatsCalculator.computeAverage(
+            total = summary.total,
+            periodDays = summary.periodDays,
+            averagePeriod = averagePeriod
+        )
+    }
+
+    val timeframeTitle = when (timeframe) {
+        StatsTimeframe.ALL -> strings.statsAll
+        StatsTimeframe.YEAR -> anchorDate.year.toString()
+        StatsTimeframe.MONTH -> anchorDate.format(DateTimeFormatter.ofPattern("MMMM yyyy", locale))
+        StatsTimeframe.WEEK -> {
+            val start = anchorDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY))
+            val end = start.plusDays(6)
+            "${start.format(DateTimeFormatter.ofPattern("d MMM", locale))} - ${end.format(DateTimeFormatter.ofPattern("d MMM", locale))}"
+        }
+        StatsTimeframe.DAY -> anchorDate.format(DateTimeFormatter.ofPattern("d MMM yyyy", locale))
+    }
+
+    val timeframeShortLabel = when (timeframe) {
+        StatsTimeframe.ALL -> strings.statsAll
+        StatsTimeframe.YEAR -> strings.statsYear
+        StatsTimeframe.MONTH -> strings.statsMonth
+        StatsTimeframe.WEEK -> strings.statsWeek
+        StatsTimeframe.DAY -> strings.statsDay
+    }
+
+    val avgUnitLabel = when (averagePeriod) {
+        AveragePeriod.HOUR -> strings.perHour
+        AveragePeriod.DAY -> strings.perDay
+        AveragePeriod.WEEK -> strings.perWeek
+        AveragePeriod.MONTH -> strings.perMonth
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        // Timeframe selector: Tudo / Ano / Mês / Semana / Dia
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            StatCard(
-                label = strings.currentStreak,
-                value = "${progress.activeStreak}",
-                accent = habitColor,
+            listOf(
+                StatsTimeframe.ALL to strings.statsAll,
+                StatsTimeframe.YEAR to strings.statsYear,
+                StatsTimeframe.MONTH to strings.statsMonth,
+                StatsTimeframe.WEEK to strings.statsWeek,
+                StatsTimeframe.DAY to strings.statsDay
+            ).forEach { (tf, label) ->
+                val selected = timeframe == tf
+                Surface(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(38.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable { timeframe = tf },
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (selected) MaterialTheme.colorScheme.onSurface
+                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (selected) MaterialTheme.colorScheme.surface
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+
+        // Period title + < Hoje >
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = timeframeTitle,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            if (timeframe != StatsTimeframe.ALL) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    SmallSquareButton(onClick = {
+                        anchorDate = when (timeframe) {
+                            StatsTimeframe.YEAR -> anchorDate.minusYears(1)
+                            StatsTimeframe.MONTH -> anchorDate.minusMonths(1)
+                            StatsTimeframe.WEEK -> anchorDate.minusWeeks(1)
+                            StatsTimeframe.DAY -> anchorDate.minusDays(1)
+                            StatsTimeframe.ALL -> anchorDate
+                        }
+                    }) {
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Previous")
+                    }
+                    Surface(
+                        modifier = Modifier
+                            .height(38.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { anchorDate = LocalDate.now() },
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+                    ) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp)) {
+                            Text(strings.today, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
+                        }
+                    }
+                    SmallSquareButton(onClick = {
+                        anchorDate = when (timeframe) {
+                            StatsTimeframe.YEAR -> anchorDate.plusYears(1)
+                            StatsTimeframe.MONTH -> anchorDate.plusMonths(1)
+                            StatsTimeframe.WEEK -> anchorDate.plusWeeks(1)
+                            StatsTimeframe.DAY -> anchorDate.plusDays(1)
+                            StatsTimeframe.ALL -> anchorDate
+                        }
+                    }) {
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next")
+                    }
+                }
+            }
+        }
+
+        // Line chart
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+        ) {
+            Column(modifier = Modifier.padding(14.dp)) {
+                LineChart(
+                    points = summary.points,
+                    lineColor = habitColor,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(160.dp)
+                )
+            }
+        }
+
+        // Total + Average (tapping Average cycles hour -> day -> week -> month)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Surface(
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+            ) {
+                Column(
+                    modifier = Modifier.padding(vertical = 14.dp, horizontal = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = "${strings.totalPrefix}: $timeframeShortLabel",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = summary.total.toString(),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    val unitText = if (habit.unit == HabitUnit.CUSTOM && habit.customUnitLabel.isNotBlank()) {
+                        habit.customUnitLabel.trim()
+                    } else {
+                        habit.unit.plural
+                    }
+                    Text(
+                        text = unitText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            Surface(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable { averagePeriod = averagePeriod.next() },
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+            ) {
+                Column(
+                    modifier = Modifier.padding(vertical = 14.dp, horizontal = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = "${strings.averagePrefix}: $timeframeShortLabel",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = String.format(locale, "%.2f", averageValue),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    val unitText = if (habit.unit == HabitUnit.CUSTOM && habit.customUnitLabel.isNotBlank()) {
+                        habit.customUnitLabel.trim()
+                    } else {
+                        habit.unit.plural
+                    }
+                    Text(
+                        text = "$unitText $avgUnitLabel",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+
+        // Habit records (simplified)
+        Text(
+            text = strings.habitRecords,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center
+        )
+
+        val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("d MMM yyyy", locale) }
+
+        RecordCard(
+            title = strings.bestStreak,
+            value = "${summary.bestStreak} ${strings.daysUnit}",
+            subtitle = summary.bestStreakDate?.format(dateFormatter)
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            RecordCard(
+                title = strings.currentStreak,
+                value = "${progress.activeStreak} ${strings.daysUnit}",
+                subtitle = null,
                 modifier = Modifier.weight(1f)
             )
-            StatCard(
-                label = strings.totalLogged,
-                value = progress.habit.unit.format(totalLogged, progress.habit.customUnitLabel),
-                accent = habitColor,
+            RecordCard(
+                title = strings.dailyRecord,
+                value = habit.unit.format(summary.dailyRecord, habit.customUnitLabel),
+                subtitle = summary.dailyRecordDate?.format(dateFormatter),
                 modifier = Modifier.weight(1f)
             )
         }
-        StatCard(
-            label = strings.bestStreak,
-            value = "$activeDays dias ativos",
-            accent = habitColor,
-            modifier = Modifier.fillMaxWidth()
-        )
     }
 }
 
 @Composable
-private fun StatCard(
-    label: String,
+private fun LineChart(
+    points: List<StatsPoint>,
+    lineColor: Color,
+    modifier: Modifier = Modifier
+) {
+    val axisColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+    val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+
+    Column(modifier = modifier) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+        ) {
+            if (points.isEmpty()) return@Canvas
+            val maxVal = max(1, points.maxOf { it.value })
+            val padTop = 10.dp.toPx()
+            val padBottom = 10.dp.toPx()
+            val usableHeight = (size.height - padTop - padBottom).coerceAtLeast(1f)
+            val stepX = if (points.size > 1) size.width / (points.size - 1) else size.width
+
+            drawLine(
+                color = axisColor,
+                start = Offset(0f, size.height - padBottom),
+                end = Offset(size.width, size.height - padBottom),
+                strokeWidth = 1.dp.toPx()
+            )
+
+            val coords = points.mapIndexed { index, pt ->
+                val x = if (points.size == 1) size.width / 2f else index * stepX
+                val y = size.height - padBottom - (pt.value.toFloat() / maxVal) * usableHeight
+                Offset(x, y)
+            }
+
+            if (coords.size > 1) {
+                val fillPath = Path().apply {
+                    moveTo(coords.first().x, size.height - padBottom)
+                    coords.forEach { lineTo(it.x, it.y) }
+                    lineTo(coords.last().x, size.height - padBottom)
+                    close()
+                }
+                drawPath(path = fillPath, color = lineColor.copy(alpha = 0.18f))
+
+                val strokePath = Path().apply {
+                    moveTo(coords.first().x, coords.first().y)
+                    for (i in 1 until coords.size) {
+                        lineTo(coords[i].x, coords[i].y)
+                    }
+                }
+                drawPath(
+                    path = strokePath,
+                    color = lineColor,
+                    style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
+                )
+            }
+
+            coords.forEachIndexed { index, pt ->
+                if (points[index].value > 0 || points.size <= 12) {
+                    drawCircle(
+                        color = lineColor,
+                        radius = if (points[index].value > 0) 3.5.dp.toPx() else 2.dp.toPx(),
+                        center = pt
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        if (points.isNotEmpty()) {
+            val step = max(1, points.size / 6)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                points.forEachIndexed { index, pt ->
+                    if (index % step == 0 || index == points.lastIndex) {
+                        Text(
+                            text = pt.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = labelColor
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecordCard(
+    title: String,
     value: String,
-    accent: Color,
+    subtitle: String?,
     modifier: Modifier = Modifier
 ) {
     Surface(
-        modifier = modifier,
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(
+            modifier = Modifier.padding(vertical = 14.dp, horizontal = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
             Text(
-                text = label,
+                text = title,
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
             )
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = value,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = accent
+                textAlign = TextAlign.Center
             )
+            if (subtitle != null) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun HistoryTabContent(
-    habit: Habit,
+private fun HistoryTab(
     entries: List<HabitEntry>,
+    progress: HabitDayProgress,
     onEditEntry: (HabitEntry) -> Unit,
     onDeleteEntry: (String) -> Unit
 ) {
     val strings = LocalHabitusStrings.current
+    val dateFormatter = remember { DateTimeFormatter.ofPattern("dd/MM/yyyy") }
+    val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm") }
+    val zone = remember { ZoneId.systemDefault() }
+
     if (entries.isEmpty()) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            contentAlignment = Alignment.Center
+        ) {
             Text(
                 text = strings.noEntriesYet,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        return
-    }
-
-    val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm") }
-    val dateFormatter = remember { DateTimeFormatter.ofPattern("dd/MM/yyyy") }
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        items(entries, key = { it.id }) { entry ->
-            val dateText = LocalDate.ofEpochDay(entry.epochDay).format(dateFormatter)
-            val timeText = Instant.ofEpochMilli(entry.timestampMillis)
-                .atZone(ZoneId.systemDefault())
-                .format(timeFormatter)
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+    } else {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(entries, key = { it.id }) { entry ->
+                val dateLabel = LocalDate.ofEpochDay(entry.epochDay).format(dateFormatter)
+                val timeLabel = Instant.ofEpochMilli(entry.timestampMillis).atZone(zone).format(timeFormatter)
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
                 ) {
-                    Column {
-                        Text(
-                            text = habit.unit.format(entry.amount, habit.customUnitLabel),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = "$dateText • $timeText",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Row {
-                        IconButton(onClick = { onEditEntry(entry) }) {
-                            Icon(Icons.Default.Edit, contentDescription = strings.editEntry)
-                        }
-                        IconButton(onClick = { onDeleteEntry(entry.id) }) {
-                            Icon(
-                                Icons.Default.Delete,
-                                contentDescription = strings.delete,
-                                tint = MaterialTheme.colorScheme.error
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = progress.habit.unit.format(entry.amount, progress.habit.customUnitLabel),
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.SemiBold
                             )
+                            Text(
+                                text = "$dateLabel • $timeLabel",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Row {
+                            IconButton(onClick = { onEditEntry(entry) }) {
+                                Icon(Icons.Default.Edit, contentDescription = strings.editEntry)
+                            }
+                            IconButton(onClick = { onDeleteEntry(entry.id) }) {
+                                Icon(
+                                    Icons.Default.Delete,
+                                    contentDescription = strings.delete,
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                            }
                         }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun InsertAmountDialog(
+    unitLabel: String,
+    onDismiss: () -> Unit,
+    onConfirm: (Int) -> Unit
+) {
+    val strings = LocalHabitusStrings.current
+    var amountText by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("${strings.insertAmount} ($unitLabel)") },
+        text = {
+            OutlinedTextField(
+                value = amountText,
+                onValueChange = { value -> amountText = value.filter { it.isDigit() } },
+                label = { Text(strings.amount) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val parsed = amountText.toIntOrNull()
+                    if (parsed != null && parsed > 0) onConfirm(parsed)
+                }
+            ) {
+                Text(strings.save)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(strings.cancel)
+            }
+        }
+    )
 }
 
 @Composable
@@ -429,8 +1340,7 @@ private fun EditEntryDialog(
     onSave: (Int) -> Unit
 ) {
     val strings = LocalHabitusStrings.current
-    var amountText by remember { mutableStateOf(entry.amount.toString()) }
-    val parsed = amountText.toIntOrNull()?.coerceAtLeast(1) ?: 1
+    var amountText by remember(entry.id) { mutableStateOf(entry.amount.toString()) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -438,15 +1348,20 @@ private fun EditEntryDialog(
         text = {
             OutlinedTextField(
                 value = amountText,
-                onValueChange = { if (it.all(Char::isDigit)) amountText = it },
+                onValueChange = { value -> amountText = value.filter { it.isDigit() } },
                 label = { Text(strings.amount) },
-                singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
         },
         confirmButton = {
-            TextButton(onClick = { onSave(parsed) }) {
+            TextButton(
+                onClick = {
+                    val parsed = amountText.toIntOrNull()
+                    if (parsed != null && parsed > 0) onSave(parsed)
+                }
+            ) {
                 Text(strings.save)
             }
         },

@@ -19,6 +19,7 @@ import dev.ramondantas.habitus.domain.model.RepeatSchedule
 import dev.ramondantas.habitus.domain.model.TrackingType
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -105,6 +106,35 @@ class HabitRepository(
             amount = amount.coerceAtLeast(1)
         )
         habitEntryDao.upsert(entry.toEntity())
+    }
+
+    suspend fun decrementHabit(
+        habit: Habit,
+        date: LocalDate = LocalDate.now()
+    ) {
+        val epochDay = date.toEpochDay()
+        val dayEntries = habitEntryDao.observeEntriesForHabit(habit.id)
+            .first()
+            .filter { it.epochDay == epochDay && !it.isReset && it.deletedAtMillis == null }
+            .sortedByDescending { it.timestampMillis }
+
+        var remaining = habit.incrementStep.coerceAtLeast(1)
+        val now = System.currentTimeMillis()
+        for (entity in dayEntries) {
+            if (remaining <= 0) break
+            if (entity.amount <= remaining) {
+                remaining -= entity.amount
+                habitEntryDao.softDelete(entity.id, now)
+            } else {
+                habitEntryDao.upsert(
+                    entity.copy(
+                        amount = entity.amount - remaining,
+                        timestampMillis = now
+                    )
+                )
+                remaining = 0
+            }
+        }
     }
 
     fun observeEntriesForHabit(habitId: String): Flow<List<HabitEntry>> {

@@ -53,7 +53,24 @@ data class HabitusStrings(
     val amount: String,
     val save: String,
     val cancel: String,
-    val delete: String
+    val delete: String,
+    val insertAmount: String,
+    val goalLabel: String,
+    val noActivityDay: String,
+    val statsAll: String,
+    val statsYear: String,
+    val statsMonth: String,
+    val statsWeek: String,
+    val statsDay: String,
+    val totalPrefix: String,
+    val averagePrefix: String,
+    val perHour: String,
+    val perDay: String,
+    val perWeek: String,
+    val perMonth: String,
+    val habitRecords: String,
+    val dailyRecord: String,
+    val daysUnit: String
 )
 
 val PtBrStrings = HabitusStrings(
@@ -106,7 +123,24 @@ val PtBrStrings = HabitusStrings(
     amount = "Quantidade",
     save = "Salvar",
     cancel = "Cancelar",
-    delete = "Excluir"
+    delete = "Excluir",
+    insertAmount = "Inserir",
+    goalLabel = "Meta",
+    noActivityDay = "Nenhuma atividade",
+    statsAll = "Tudo",
+    statsYear = "Ano",
+    statsMonth = "Mês",
+    statsWeek = "Semana",
+    statsDay = "Dia",
+    totalPrefix = "Total",
+    averagePrefix = "Média",
+    perHour = "por hora",
+    perDay = "por dia",
+    perWeek = "por semana",
+    perMonth = "por mês",
+    habitRecords = "Recordes do hábito",
+    dailyRecord = "Recorde diário",
+    daysUnit = "dias"
 )
 
 val EnStrings = HabitusStrings(
@@ -159,7 +193,24 @@ val EnStrings = HabitusStrings(
     amount = "Amount",
     save = "Save",
     cancel = "Cancel",
-    delete = "Delete"
+    delete = "Delete",
+    insertAmount = "Insert",
+    goalLabel = "Goal",
+    noActivityDay = "No activity",
+    statsAll = "All",
+    statsYear = "Year",
+    statsMonth = "Month",
+    statsWeek = "Week",
+    statsDay = "Day",
+    totalPrefix = "Total",
+    averagePrefix = "Average",
+    perHour = "per hour",
+    perDay = "per day",
+    perWeek = "per week",
+    perMonth = "per month",
+    habitRecords = "Habit records",
+    dailyRecord = "Daily record",
+    daysUnit = "days"
 )
 
 fun stringsFor(language: AppLanguage): HabitusStrings = when (language) {

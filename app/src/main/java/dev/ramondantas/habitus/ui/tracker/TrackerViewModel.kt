@@ -65,6 +65,25 @@ class TrackerViewModel(
         }
     }
 
+    fun decrementHabit(habit: Habit) {
+        val date = _selectedDate.value
+        viewModelScope.launch {
+            repository.decrementHabit(habit = habit, date = date)
+        }
+    }
+
+    fun logCustomAmount(habit: Habit, amount: Int) {
+        val date = _selectedDate.value
+        if (amount <= 0) return
+        viewModelScope.launch {
+            repository.logEntry(
+                habitId = habit.id,
+                date = date,
+                amount = amount
+            )
+        }
+    }
+
     fun setPeriodOverride(habit: Habit, state: PeriodOverrideState?) {
         val date = _selectedDate.value
         viewModelScope.launch {
