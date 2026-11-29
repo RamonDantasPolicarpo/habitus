@@ -39,10 +39,12 @@ import dev.ramondantas.habitus.domain.model.GoalType
 import dev.ramondantas.habitus.domain.model.Habit
 import dev.ramondantas.habitus.domain.model.HabitUnit
 import dev.ramondantas.habitus.domain.model.RepeatSchedule
+import dev.ramondantas.habitus.domain.model.TrackingType
 import dev.ramondantas.habitus.ui.theme.HabitusHabitPalette
 import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.util.Locale
+import java.util.concurrent.TimeUnit
 
 @Composable
 fun HabitEditorDialog(
@@ -51,6 +53,12 @@ fun HabitEditorDialog(
     onSave: (Habit) -> Unit
 ) {
     var name by remember { mutableStateOf(initialHabit?.name.orEmpty()) }
+    var trackingType by remember { mutableStateOf(initialHabit?.trackingType ?: TrackingType.COUNT) }
+    var milestoneDaysText by remember {
+        mutableStateOf(
+            initialHabit?.milestoneMillis?.let { TimeUnit.MILLISECONDS.toDays(it).toString() }.orEmpty()
+        )
+    }
     var targetText by remember { mutableStateOf((initialHabit?.targetAmount ?: 1).toString()) }
     var stepText by remember { mutableStateOf((initialHabit?.incrementStep ?: 1).toString()) }
     var selectedPeriod by remember { mutableStateOf(initialHabit?.durationPeriod ?: DurationPeriod.DAILY) }
@@ -81,6 +89,27 @@ fun HabitEditorDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
 
+                SectionLabel("Type")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TrackingType.entries.forEach { type ->
+                        FilterChip(
+                            selected = trackingType == type,
+                            onClick = { trackingType = type },
+                            label = { Text(type.label) }
+                        )
+                    }
+                }
+
+                if (trackingType == TrackingType.SINCE) {
+                    OutlinedTextField(
+                        value = milestoneDaysText,
+                        onValueChange = { if (it.all(Char::isDigit)) milestoneDaysText = it },
+                        label = { Text("Milestone (days, optional)") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = targetText,
@@ -181,6 +210,7 @@ fun HabitEditorDialog(
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
+                } // end COUNT options
 
                 SectionLabel("Color")
                 Row(
@@ -210,15 +240,20 @@ fun HabitEditorDialog(
         confirmButton = {
             TextButton(
                 onClick = {
+                    val milestoneMillis = if (trackingType == TrackingType.SINCE) {
+                        milestoneDaysText.toLongOrNull()?.takeIf { it > 0 }?.let { TimeUnit.DAYS.toMillis(it) }
+                    } else null
                     val habit = (initialHabit ?: Habit(name = name, colorArgb = selectedColor)).copy(
                         name = name,
                         colorArgb = selectedColor,
+                        trackingType = trackingType,
                         targetAmount = targetValue,
                         incrementStep = stepValue,
                         durationPeriod = selectedPeriod,
                         goalType = selectedGoalType,
                         unit = selectedUnit,
                         customUnitLabel = customUnit,
+                        milestoneMillis = milestoneMillis,
                         repeatSchedule = RepeatSchedule(
                             daysOfWeek = if (selectedPeriod == DurationPeriod.DAILY) selectedDays else emptySet()
                         )

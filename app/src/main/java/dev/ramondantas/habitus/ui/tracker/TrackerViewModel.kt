@@ -70,6 +70,12 @@ class TrackerViewModel(
         }
     }
 
+    fun resetQuitHabit(habit: Habit) {
+        viewModelScope.launch {
+            repository.resetQuitHabit(habit)
+        }
+    }
+
     class Factory(private val repository: HabitRepository) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {

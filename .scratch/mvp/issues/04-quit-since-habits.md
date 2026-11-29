@@ -4,9 +4,9 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] User can create a `SINCE` **Habit** with an optional start date/time and milestone target
-- [ ] Habit card displays live ticking elapsed time (`Xd, Xh, Xm, Xs`) and milestone progress bar
-- [ ] User can reset the **Habit**, persisting a reset **HabitEntry** and restarting the counter from zero
-- [ ] Unit tests verify elapsed duration and milestone progress calculations
+- [x] User can create a `SINCE` **Habit** with an optional start date/time and milestone target
+- [x] Habit card displays live ticking elapsed time (`Xd, Xh, Xm, Xs`) and milestone progress bar
+- [x] User can reset the **Habit**, persisting a reset **HabitEntry** and restarting the counter from zero
+- [x] Unit tests verify elapsed duration and milestone progress calculations

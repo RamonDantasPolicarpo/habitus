@@ -4,6 +4,11 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.util.UUID
 
+enum class TrackingType(val label: String) {
+    COUNT("Count"),
+    SINCE("Quit / Since")
+}
+
 enum class DurationPeriod(val label: String) {
     HOURLY("Hourly"),
     DAILY("Daily"),
@@ -57,6 +62,7 @@ data class Habit(
     val id: String = UUID.randomUUID().toString(),
     val name: String,
     val colorArgb: Long,
+    val trackingType: TrackingType = TrackingType.COUNT,
     val targetAmount: Int = 1,
     val incrementStep: Int = 1,
     val durationPeriod: DurationPeriod = DurationPeriod.DAILY,
@@ -64,6 +70,8 @@ data class Habit(
     val unit: HabitUnit = HabitUnit.TIME,
     val customUnitLabel: String = "",
     val repeatSchedule: RepeatSchedule = RepeatSchedule(),
+    val milestoneMillis: Long? = null,
+    val lastResetAtMillis: Long? = null,
     val createdAtMillis: Long = System.currentTimeMillis(),
     val updatedAtMillis: Long = createdAtMillis,
     val deletedAtMillis: Long? = null
@@ -77,6 +85,7 @@ data class HabitEntry(
     val habitId: String,
     val epochDay: Long = LocalDate.now().toEpochDay(),
     val amount: Int = 1,
+    val isReset: Boolean = false,
     val timestampMillis: Long = System.currentTimeMillis(),
     val deletedAtMillis: Long? = null
 )

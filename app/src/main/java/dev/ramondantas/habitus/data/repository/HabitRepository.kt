@@ -15,6 +15,7 @@ import dev.ramondantas.habitus.domain.model.HabitEntry
 import dev.ramondantas.habitus.domain.model.HabitUnit
 import dev.ramondantas.habitus.domain.model.PeriodOverrideState
 import dev.ramondantas.habitus.domain.model.RepeatSchedule
+import dev.ramondantas.habitus.domain.model.TrackingType
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import java.time.DayOfWeek
@@ -54,14 +55,41 @@ class HabitRepository(
     }
 
     suspend fun saveHabit(habit: Habit): Habit {
+        val now = System.currentTimeMillis()
+        val resetAt = if (habit.trackingType == TrackingType.SINCE) {
+            habit.lastResetAtMillis ?: now
+        } else {
+            habit.lastResetAtMillis
+        }
         val sanitized = habit.copy(
             name = habit.name.trim(),
             targetAmount = habit.targetAmount.coerceAtLeast(1),
             incrementStep = habit.incrementStep.coerceAtLeast(1),
-            updatedAtMillis = System.currentTimeMillis()
+            lastResetAtMillis = resetAt,
+            updatedAtMillis = now
         )
         habitDao.upsert(sanitized.toEntity())
         return sanitized
+    }
+
+    suspend fun resetQuitHabit(
+        habit: Habit,
+        nowMillis: Long = System.currentTimeMillis()
+    ) {
+        val updated = habit.copy(
+            lastResetAtMillis = nowMillis,
+            updatedAtMillis = nowMillis
+        )
+        habitDao.upsert(updated.toEntity())
+        habitEntryDao.upsert(
+            HabitEntry(
+                habitId = habit.id,
+                epochDay = LocalDate.now().toEpochDay(),
+                amount = 1,
+                isReset = true,
+                timestampMillis = nowMillis
+            ).toEntity()
+        )
     }
 
     suspend fun logEntry(
@@ -108,6 +136,7 @@ private fun HabitEntity.toDomain(): Habit {
         id = id,
         name = name,
         colorArgb = colorArgb,
+        trackingType = TrackingType.valueOf(trackingType),
         targetAmount = targetAmount,
         incrementStep = incrementStep,
         durationPeriod = DurationPeriod.valueOf(durationPeriod),
@@ -115,6 +144,8 @@ private fun HabitEntity.toDomain(): Habit {
         unit = HabitUnit.valueOf(unit),
         customUnitLabel = customUnitLabel,
         repeatSchedule = RepeatSchedule(daysOfWeek = days, timesPerPeriod = timesPerPeriod),
+        milestoneMillis = milestoneMillis,
+        lastResetAtMillis = lastResetAtMillis,
         createdAtMillis = createdAtMillis,
         updatedAtMillis = updatedAtMillis,
         deletedAtMillis = deletedAtMillis
@@ -125,6 +156,7 @@ private fun Habit.toEntity(): HabitEntity = HabitEntity(
     id = id,
     name = name,
     colorArgb = colorArgb,
+    trackingType = trackingType.name,
     targetAmount = targetAmount,
     incrementStep = incrementStep,
     durationPeriod = durationPeriod.name,
@@ -133,6 +165,8 @@ private fun Habit.toEntity(): HabitEntity = HabitEntity(
     customUnitLabel = customUnitLabel,
     repeatDaysCsv = repeatSchedule.daysOfWeek.joinToString(",") { it.name },
     timesPerPeriod = repeatSchedule.timesPerPeriod,
+    milestoneMillis = milestoneMillis,
+    lastResetAtMillis = lastResetAtMillis,
     createdAtMillis = createdAtMillis,
     updatedAtMillis = updatedAtMillis,
     deletedAtMillis = deletedAtMillis
@@ -143,6 +177,7 @@ private fun HabitEntryEntity.toDomain(): HabitEntry = HabitEntry(
     habitId = habitId,
     epochDay = epochDay,
     amount = amount,
+    isReset = isReset,
     timestampMillis = timestampMillis,
     deletedAtMillis = deletedAtMillis
 )
@@ -152,6 +187,7 @@ private fun HabitEntry.toEntity(): HabitEntryEntity = HabitEntryEntity(
     habitId = habitId,
     epochDay = epochDay,
     amount = amount,
+    isReset = isReset,
     timestampMillis = timestampMillis,
     deletedAtMillis = deletedAtMillis
 )
