@@ -4,7 +4,7 @@ Persistent handoff between sessions. Keep this file updated after major mileston
 
 ## Current State
 
-- **Phase:** Session 2 of cleanroom reverse engineering complete (Home layout, GitHub-style heatmap, and metrics in `.scratch/re-hellohabit/spec.md`). Ready for Session 3 (Timers, tasks, journal/notes, reminders, and quit/since).
+- **Phase:** Session 3 of cleanroom reverse engineering complete (Timer, Tasks, Journal/Notes, Reminders, Quit/Since in `.scratch/re-hellohabit/spec.md`). Ready for Session 4 (Settings, Views/Tags, Health Connect, Export/Backup).
 - **Implementation status:** Not started (awaiting explicit user confirmation before any code implementation).
 
 ## Decisions Made

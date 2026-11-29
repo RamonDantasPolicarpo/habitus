@@ -47,8 +47,11 @@ Target: `com.studio.hellohabit` (v3.6.2, versionCode 581, minSdk 28, targetSdk 3
 - Quit/Since support: `lastResetDateMillis`, `milestoneDurationMillis`
 - Heatmap cell (`HabitReportDay`): `dateMillis`, `state`, `level` (intensity), `hasActivity`, `periodCount`
 
-#### Task (`TaskItemInfo`) — *to be detailed in Session 3*
-- `id`, `listId`, `title`, `colorValue`, `colorDarkModeValue`, `canComplete`, `occurrence` (supporting repeating tasks).
+#### Task (`TaskItemInfo` / `WidgetTaskInfo`)
+- `taskId`, `listId`, `title`, `colorOverrideValue`, `colorOverrideDarkModeValue`
+- `occurrenceId`, `isRepeating` (supports one-off and repeating tasks)
+- `scheduledDateMillis`, `scheduledDateIncludesTime`, `scheduledDateLabel`
+- `canComplete`, `canCompleteFromMillis`
 
 ---
 
@@ -73,7 +76,30 @@ Target: `com.studio.hellohabit` (v3.6.2, versionCode 581, minSdk 28, targetSdk 3
   - Rounded-square cells with intensity `level` (empty/muted when 0, stepped opacity/shade up to full habit color at 100% goal).
   - Supports `skipped` and `failed` (`isHidden`) states, plus `periodCount` for multi-day/weekly/monthly goals.
 
+---
+
+## Session 3 — Timer, Tasks, Journal/Notes, Reminders & Quit/Since
+
+### 1. Journal / Notes (`4_notes_mobile.png`, `LogController`)
+- Search bar + `All Labels` and `All Entries` filter dropdowns.
+- Rich-text notes (checklists with strikethrough, bullet lists, text colors/highlights, links).
+- Each entry card links to a **Habit** pill + logged metric (`5,000 steps`, `80% (Great)`, `2 hr 30 min`) + timestamp.
+- Tracks word count per entry (`logWordCount`) for `HELLO_HABIT_JOURNAL` / `WORD` habits.
+
+### 2. Calendar / Schedule & Reminders (`5_reminders_mobile.png`, `ReminderNotificationRenderer`)
+- Hourly week time-blocking grid (`8 AM`..`3 PM`+) with month/period navigation (`< Today >`) and 7-day header.
+- Scheduled **Habits** and **Tasks** appear as colored time blocks with a bell icon for active reminders.
+- Reminder notifications expose quick actions: `Complete`, `Log Entry`, `Snooze 15 min`, `Snooze 1 hr`.
+
+### 3. Timer (`6_timer_mobile.png`)
+- **Modes:** `Stopwatch` and `Countdown`.
+- **Controls:** `Completion Notification` toggle (chime sound), `Focus` habit selector (logs session duration to the selected habit), circular progress ring, `Stop` and `Pause`/`Resume` buttons, and timestamped session event log (`Start`, `Pause`, `Resume`).
+
+### 4. Quit / Since Habits (`8_quit_mobile.png`)
+- `TrackingType.SINCE`: live elapsed counter (`Xd, Xh, Xm, Xs`), milestone progress bar, `⊘` badge, and reset `↻` action (`lastResetDateMillis`, `milestoneDurationMillis`).
+
 ## Next Sessions
+- **Session 4:** Settings, Custom Views/Tags, Health Connect, Export/Backup, and remaining parity details.
 - **Session 2:** GitHub-style activity heatmap, calendar, and metrics (`HabitReportDrawing`, `HabitReportGridLayout`, `HabitReportHistory`, `HabitReportProgress`, onboarding screenshots).
 - **Session 3:** Timers, tasks, journal/notes, reminders, and quit/since mechanics.
 - **Session 4:** Settings, export/backup, and remaining parity details.
