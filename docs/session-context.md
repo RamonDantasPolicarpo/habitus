@@ -4,8 +4,13 @@ Persistent handoff between sessions. Keep this file updated after major mileston
 
 ## Current State
 
-- **Phase:** MVP complete — Tickets `01`–`13` implemented and verified (`testDebugUnitTest` + `assembleDebug`). Ready for device testing via ADB, Google Cloud OAuth setup, GitHub remote + Secrets setup for Release CI, and post-MVP planning (Widgets).
-- **Implementation status:** Tickets `01`–`13` complete.
+- **Phase:** MVP complete + major UI polish & 100% PT-BR localization shipped (`2b400ca`). User tested on device and noted there are still a few remaining UI/behavior issues to inspect and polish in the next session.
+- **Implementation status:**
+  - Tickets `01`–`13` complete (`988f149`).
+  - `7bf7b20`: PT-BR default + PT-BR/EN language switcher, `HabitDetailScreen` entry edit/delete, initial ripple & biometric switch contrast fixes.
+  - `5d7c0cc`: Redesigned `HabitDetailScreen` (Acompanhar with month calendar, `-`/`+` & `Inserir`/`Pular`/`Falha`; Estatísticas with line chart, clickable average period, records; Histórico).
+  - `2b400ca`: Neutral graphite theme (eliminating bluish/pinkish Material 3 container defaults), custom `HabitusIcons` (*Tiny Bold* style), `PathMeasure`-based `SegmentedProgressBorder`, tonal squircle header buttons, 100% PT-BR/EN coverage, and ripple `.clip` audit.
+- **Verification:** `.\gradlew.bat testDebugUnitTest assembleDebug --no-daemon` passing after `2b400ca`.
 
 ## Decisions Made
 
@@ -36,11 +41,10 @@ Persistent handoff between sessions. Keep this file updated after major mileston
 
 ## Open Decisions
 
-- **UI Polish Implementation Scope (ready for user go-ahead):**
-  - Apply the new neutral theme, `HabitusIcons` (*Tiny Bold* style), tonal surfaces, header squircle buttons, and `PathMeasure` segmented rounded-square progress ring.
-  - Complete PT-BR/EN localization across all remaining screens and dialogs.
-  - Audit `.clip(shape)` before `.clickable` across all interactive components for clean ripple clipping and consistent spacing/proportions.
-- **Widgets (Post-MVP):** Jetpack Glance vs `RemoteViews` (evaluate flexibility vs simplicity after MVP).
+- **Next Session — Device Testing & Remaining UI Polish:**
+  - Collect user's list of remaining visual/UX issues spotted after installing `2b400ca` on device and fix them.
+  - Optional: add `README.md` screenshots once the remaining UI polish is finalized (e.g., via `adb exec-out screencap` or Compose screenshot tests).
+- **Widgets (Post-MVP):** Jetpack Glance vs `RemoteViews` (evaluate flexibility vs simplicity after UI polish).
 - **GitHub Remote & Release Keystore Secrets:** Needed when configuring CI/CD.
 
 ## Available Assets & Tools
