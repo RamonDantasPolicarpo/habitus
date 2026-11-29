@@ -45,6 +45,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.ramondantas.habitus.domain.model.TaskItem
 import dev.ramondantas.habitus.domain.model.TaskRepeatType
+import dev.ramondantas.habitus.ui.theme.HabitusStrings
+import dev.ramondantas.habitus.ui.theme.LocalHabitusStrings
+import dev.ramondantas.habitus.ui.theme.taskRepeatLabel
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -56,6 +59,7 @@ fun TasksSection(
     onAddTask: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalHabitusStrings.current
     var expanded by rememberSaveable { mutableStateOf(true) }
     val pendingCount = tasks.count { !it.isCompleted }
 
@@ -78,11 +82,11 @@ fun TasksSection(
             ) {
                 Icon(
                     imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                    contentDescription = if (expanded) "Collapse tasks" else "Expand tasks",
+                    contentDescription = if (expanded) strings.collapseTasks else strings.expandTasks,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "To-Do List",
+                    text = strings.toDoList,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -106,7 +110,7 @@ fun TasksSection(
             ) {
                 Icon(
                     imageVector = Icons.Default.Add,
-                    contentDescription = "Add task",
+                    contentDescription = strings.addTask,
                     tint = MaterialTheme.colorScheme.primary
                 )
             }
@@ -117,13 +121,14 @@ fun TasksSection(
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
                         .clickable(onClick = onAddTask),
                     shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
                 ) {
                     Text(
-                        text = "No tasks for today. Tap + to add one.",
+                        text = strings.emptyTasksHint,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp)
@@ -150,9 +155,10 @@ private fun TaskCard(
     onToggle: () -> Unit,
     onEdit: () -> Unit
 ) {
+    val strings = LocalHabitusStrings.current
     val taskColor = Color(task.colorArgb)
     val badgeIconTint = if (taskColor.luminance() > 0.5f) Color(0xFF0F172A) else Color.White
-    val dueLabel = formatDueLabel(task)
+    val dueLabel = formatDueLabel(task, strings)
 
     Surface(
         modifier = Modifier
@@ -238,7 +244,7 @@ private fun TaskCard(
                 if (task.isCompleted) {
                     Icon(
                         imageVector = Icons.Default.Check,
-                        contentDescription = "Completed",
+                        contentDescription = strings.completed,
                         tint = badgeIconTint,
                         modifier = Modifier.size(16.dp)
                     )
@@ -248,15 +254,19 @@ private fun TaskCard(
     }
 }
 
-private fun formatDueLabel(task: TaskItem, today: LocalDate = LocalDate.now()): String {
+private fun formatDueLabel(
+    task: TaskItem,
+    strings: HabitusStrings,
+    today: LocalDate = LocalDate.now()
+): String {
     val parts = buildList {
         task.dueEpochDay?.let { epochDay ->
             val date = LocalDate.ofEpochDay(epochDay)
             val dateText = when (date) {
-                today -> "Today"
-                today.plusDays(1) -> "Tomorrow"
-                today.minusDays(1) -> "Yesterday"
-                else -> date.format(DateTimeFormatter.ofPattern("MMM d"))
+                today -> strings.today
+                today.plusDays(1) -> strings.tomorrow
+                today.minusDays(1) -> strings.yesterday
+                else -> date.format(DateTimeFormatter.ofPattern(strings.shortDatePattern, strings.locale))
             }
             add(dateText)
         }
@@ -266,7 +276,7 @@ private fun formatDueLabel(task: TaskItem, today: LocalDate = LocalDate.now()): 
             add("%02d:%02d".format(h, m))
         }
         if (task.repeatType != TaskRepeatType.NONE) {
-            add(task.repeatType.label)
+            add(strings.taskRepeatLabel(task.repeatType))
         }
     }
     return parts.joinToString(" • ")

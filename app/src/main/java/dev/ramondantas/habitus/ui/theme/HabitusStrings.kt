@@ -1,7 +1,20 @@
 package dev.ramondantas.habitus.ui.theme
 
 import androidx.compose.runtime.staticCompositionLocalOf
+import dev.ramondantas.habitus.domain.ReportTimeframe
+import dev.ramondantas.habitus.domain.TimerEventType
+import dev.ramondantas.habitus.domain.TimerMode
 import dev.ramondantas.habitus.domain.model.AppLanguage
+import dev.ramondantas.habitus.domain.model.BuiltInView
+import dev.ramondantas.habitus.domain.model.DurationPeriod
+import dev.ramondantas.habitus.domain.model.GoalType
+import dev.ramondantas.habitus.domain.model.HabitUnit
+import dev.ramondantas.habitus.domain.model.HealthMetricType
+import dev.ramondantas.habitus.domain.model.JournalEntryType
+import dev.ramondantas.habitus.domain.model.TaskRepeatType
+import dev.ramondantas.habitus.domain.model.TrackingType
+import dev.ramondantas.habitus.domain.model.ViewCompletionMode
+import java.util.Locale
 
 data class HabitusStrings(
     val tabTracker: String,
@@ -70,7 +83,169 @@ data class HabitusStrings(
     val perMonth: String,
     val habitRecords: String,
     val dailyRecord: String,
-    val daysUnit: String
+    val daysUnit: String,
+    // Locale & formatting
+    val locale: Locale,
+    val shortDatePattern: String,
+    val timestampPattern: String,
+    val use24HourTime: Boolean,
+    // Common
+    val create: String,
+    val close: String,
+    val none: String,
+    val tomorrow: String,
+    val yesterday: String,
+    val colorLabel: String,
+    val search: String,
+    val clearSearch: String,
+    val completed: String,
+    // Tasks
+    val toDoList: String,
+    val collapseTasks: String,
+    val expandTasks: String,
+    val addTask: String,
+    val emptyTasksHint: String,
+    val newTask: String,
+    val editTask: String,
+    val taskTitleLabel: String,
+    val dueDateLabel: String,
+    val noDate: String,
+    val repeatLabel: String,
+    val repeatOnce: String,
+    val repeatDaily: String,
+    val repeatWeekly: String,
+    val repeatMonthly: String,
+    // Habit Editor
+    val newHabit: String,
+    val habitNameLabel: String,
+    val typeLabel: String,
+    val trackingCount: String,
+    val trackingSince: String,
+    val trackingHealthConnect: String,
+    val healthConnectMetricLabel: String,
+    val healthSteps: String,
+    val healthDistanceKm: String,
+    val healthWorkoutMinutes: String,
+    val healthCaloriesBurned: String,
+    val healthWeightKg: String,
+    val milestoneDaysLabel: String,
+    val targetLabel: String,
+    val stepLabel: String,
+    val goalCriteriaLabel: String,
+    val goalAtLeast: String,
+    val goalLessThan: String,
+    val periodLabel: String,
+    val periodHourly: String,
+    val periodDaily: String,
+    val periodWeekly: String,
+    val periodMonthly: String,
+    val periodYearly: String,
+    val periodAllTime: String,
+    val repeatDaysHint: String,
+    val unitLabel: String,
+    val unitTimeSingular: String,
+    val unitTimePlural: String,
+    val unitMinuteSingular: String,
+    val unitMinutePlural: String,
+    val unitHourSingular: String,
+    val unitHourPlural: String,
+    val unitCupSingular: String,
+    val unitCupPlural: String,
+    val unitPageSingular: String,
+    val unitPagePlural: String,
+    val unitStepSingular: String,
+    val unitStepPlural: String,
+    val unitKmSingular: String,
+    val unitKmPlural: String,
+    val unitMileSingular: String,
+    val unitMilePlural: String,
+    val unitCalorieSingular: String,
+    val unitCaloriePlural: String,
+    val unitCustomSingular: String,
+    val unitCustomPlural: String,
+    val customUnitLabel: String,
+    val tagsOptionalHint: String,
+    val tagsPlaceholder: String,
+    // Custom Views
+    val viewsAndDisplay: String,
+    val builtInViews: String,
+    val viewToday: String,
+    val viewAllHabits: String,
+    val viewAllTasks: String,
+    val customViews: String,
+    val tagsPrefix: String,
+    val defaultLabel: String,
+    val completedItems: String,
+    val completionModeOrdered: String,
+    val completionModeBottom: String,
+    val completionModeHidden: String,
+    val addCustomViewButton: String,
+    val newCustomView: String,
+    val viewNameLabel: String,
+    val filterByTags: String,
+    val tagsCommaSeparated: String,
+    // Reports
+    val habitReports: String,
+    val previousPeriod: String,
+    val nextPeriod: String,
+    val noActiveHabits: String,
+    // Timer
+    val timerTitle: String,
+    val timerStopwatch: String,
+    val timerCountdown: String,
+    val completionNotification: String,
+    val sessionEvents: String,
+    val noEventsYet: String,
+    val focusLabel: String,
+    val selectFocusHabit: String,
+    val timerStart: String,
+    val timerPause: String,
+    val timerStop: String,
+    val timerResume: String,
+    val timerEventStart: String,
+    val timerEventPause: String,
+    val timerEventResume: String,
+    val timerEventStop: String,
+    val timerEventComplete: String,
+    // Journal
+    val newJournalEntry: String,
+    val editJournalEntry: String,
+    val searchJournalPlaceholder: String,
+    val entryTypeNote: String,
+    val entryTypeMood: String,
+    val entryTypeHabitLog: String,
+    val noJournalEntries: String,
+    val emptyJournalHint: String,
+    val checked: String,
+    val unchecked: String,
+    val moreLinesSuffix: String,
+    val moodLabel: String,
+    val wordSingular: String,
+    val wordPlural: String,
+    val titleOptional: String,
+    val entryTypeLabel: String,
+    val addChecklistItem: String,
+    val writeNotePlaceholder: String,
+    val labelsCommaSeparated: String,
+    val linkToHabit: String,
+    // Schedule
+    val addReminderBlock: String,
+    val previousWeek: String,
+    val nextWeek: String,
+    val newReminderBlock: String,
+    val editReminderBlock: String,
+    val habitSingular: String,
+    val taskSingular: String,
+    val createHabitFirst: String,
+    val createTaskFirst: String,
+    val timeLabel: String,
+    val reminderEnabled: String,
+    // Health Connect Badge
+    val healthSyncingPrefix: String,
+    val healthUnavailable: String,
+    val healthPermissionRequired: String,
+    val healthSyncFailed: String,
+    val healthSyncPrefix: String
 )
 
 val PtBrStrings = HabitusStrings(
@@ -140,7 +315,159 @@ val PtBrStrings = HabitusStrings(
     perMonth = "por mês",
     habitRecords = "Recordes do hábito",
     dailyRecord = "Recorde diário",
-    daysUnit = "dias"
+    daysUnit = "dias",
+    locale = Locale("pt", "BR"),
+    shortDatePattern = "d MMM",
+    timestampPattern = "d MMM, HH:mm",
+    use24HourTime = true,
+    create = "Criar",
+    close = "Fechar",
+    none = "Nenhum",
+    tomorrow = "Amanhã",
+    yesterday = "Ontem",
+    colorLabel = "Cor",
+    search = "Buscar",
+    clearSearch = "Limpar busca",
+    completed = "Concluída",
+    toDoList = "Lista de tarefas",
+    collapseTasks = "Recolher tarefas",
+    expandTasks = "Expandir tarefas",
+    addTask = "Adicionar tarefa",
+    emptyTasksHint = "Nenhuma tarefa para hoje. Toque em + para adicionar.",
+    newTask = "Nova tarefa",
+    editTask = "Editar tarefa",
+    taskTitleLabel = "Título da tarefa",
+    dueDateLabel = "Prazo",
+    noDate = "Sem data",
+    repeatLabel = "Repetir",
+    repeatOnce = "Uma vez",
+    repeatDaily = "Diária",
+    repeatWeekly = "Semanal",
+    repeatMonthly = "Mensal",
+    newHabit = "Novo hábito",
+    habitNameLabel = "Nome do hábito",
+    typeLabel = "Tipo",
+    trackingCount = "Contagem",
+    trackingSince = "Abstinência / Desde",
+    trackingHealthConnect = "Health Connect",
+    healthConnectMetricLabel = "Métrica do Health Connect",
+    healthSteps = "Passos",
+    healthDistanceKm = "Distância (km)",
+    healthWorkoutMinutes = "Treino (min)",
+    healthCaloriesBurned = "Calorias",
+    healthWeightKg = "Peso (kg)",
+    milestoneDaysLabel = "Marco (dias, opcional)",
+    targetLabel = "Meta",
+    stepLabel = "Incremento (+)",
+    goalCriteriaLabel = "Critério",
+    goalAtLeast = "Pelo menos",
+    goalLessThan = "Menos de",
+    periodLabel = "Período",
+    periodHourly = "Por hora",
+    periodDaily = "Diário",
+    periodWeekly = "Semanal",
+    periodMonthly = "Mensal",
+    periodYearly = "Anual",
+    periodAllTime = "Todo o período",
+    repeatDaysHint = "Dias da semana (vazio = todos os dias)",
+    unitLabel = "Unidade",
+    unitTimeSingular = "vez",
+    unitTimePlural = "vezes",
+    unitMinuteSingular = "min",
+    unitMinutePlural = "min",
+    unitHourSingular = "h",
+    unitHourPlural = "h",
+    unitCupSingular = "copo",
+    unitCupPlural = "copos",
+    unitPageSingular = "página",
+    unitPagePlural = "páginas",
+    unitStepSingular = "passo",
+    unitStepPlural = "passos",
+    unitKmSingular = "km",
+    unitKmPlural = "km",
+    unitMileSingular = "mi",
+    unitMilePlural = "mi",
+    unitCalorieSingular = "cal",
+    unitCaloriePlural = "cal",
+    unitCustomSingular = "unidade",
+    unitCustomPlural = "unidades",
+    customUnitLabel = "Nome da unidade personalizada",
+    tagsOptionalHint = "Tags (opcional, separadas por vírgula)",
+    tagsPlaceholder = "ex.: manhã, saúde",
+    viewsAndDisplay = "Visualizações e exibição",
+    builtInViews = "Visualizações padrão",
+    viewToday = "Hoje",
+    viewAllHabits = "Todos os hábitos",
+    viewAllTasks = "Todas as tarefas",
+    customViews = "Visualizações personalizadas",
+    tagsPrefix = "Tags",
+    defaultLabel = "Padrão",
+    completedItems = "Itens concluídos",
+    completionModeOrdered = "Manter na ordem",
+    completionModeBottom = "Mover para o final",
+    completionModeHidden = "Ocultar concluídos",
+    addCustomViewButton = "+ Nova visualização personalizada",
+    newCustomView = "Nova visualização personalizada",
+    viewNameLabel = "Nome da visualização",
+    filterByTags = "Filtrar por tags",
+    tagsCommaSeparated = "Tags (separadas por vírgula)",
+    habitReports = "Relatórios",
+    previousPeriod = "Período anterior",
+    nextPeriod = "Próximo período",
+    noActiveHabits = "Nenhum hábito ativo ainda",
+    timerTitle = "Temporizador",
+    timerStopwatch = "Cronômetro",
+    timerCountdown = "Contagem regressiva",
+    completionNotification = "Notificação ao concluir",
+    sessionEvents = "Eventos da sessão",
+    noEventsYet = "Nenhum evento registrado ainda.",
+    focusLabel = "Foco:",
+    selectFocusHabit = "Selecionar hábito em foco",
+    timerStart = "Iniciar",
+    timerPause = "Pausar",
+    timerStop = "Parar",
+    timerResume = "Retomar",
+    timerEventStart = "Início",
+    timerEventPause = "Pausa",
+    timerEventResume = "Retomada",
+    timerEventStop = "Parada",
+    timerEventComplete = "Concluído",
+    newJournalEntry = "Nova entrada no diário",
+    editJournalEntry = "Editar entrada do diário",
+    searchJournalPlaceholder = "Buscar notas, rótulos...",
+    entryTypeNote = "Nota",
+    entryTypeMood = "Humor",
+    entryTypeHabitLog = "Registro de hábito",
+    noJournalEntries = "Nenhuma entrada no diário ainda",
+    emptyJournalHint = "Toque em + para registrar uma nota, humor ou reflexão",
+    checked = "Marcado",
+    unchecked = "Desmarcado",
+    moreLinesSuffix = "linhas",
+    moodLabel = "Humor",
+    wordSingular = "palavra",
+    wordPlural = "palavras",
+    titleOptional = "Título (opcional)",
+    entryTypeLabel = "Tipo de entrada",
+    addChecklistItem = "Adicionar item de lista",
+    writeNotePlaceholder = "Escreva sua nota...",
+    labelsCommaSeparated = "Rótulos (separados por vírgula)",
+    linkToHabit = "Vincular a um hábito",
+    addReminderBlock = "Adicionar lembrete",
+    previousWeek = "Semana anterior",
+    nextWeek = "Próxima semana",
+    newReminderBlock = "Novo lembrete",
+    editReminderBlock = "Editar lembrete",
+    habitSingular = "Hábito",
+    taskSingular = "Tarefa",
+    createHabitFirst = "Crie um hábito primeiro para agendar.",
+    createTaskFirst = "Crie uma tarefa primeiro para agendar.",
+    timeLabel = "Horário",
+    reminderEnabled = "Lembrete ativado",
+    healthSyncingPrefix = "Sincronizando",
+    healthUnavailable = "Health Connect indisponível",
+    healthPermissionRequired = "Permitir acesso ao Health",
+    healthSyncFailed = "Falha na sincronização",
+    healthSyncPrefix = "Sincronizar"
 )
 
 val EnStrings = HabitusStrings(
@@ -210,8 +537,272 @@ val EnStrings = HabitusStrings(
     perMonth = "per month",
     habitRecords = "Habit records",
     dailyRecord = "Daily record",
-    daysUnit = "days"
+    daysUnit = "days",
+    locale = Locale.ENGLISH,
+    shortDatePattern = "MMM d",
+    timestampPattern = "MMM d, HH:mm",
+    use24HourTime = false,
+    create = "Create",
+    close = "Close",
+    none = "None",
+    tomorrow = "Tomorrow",
+    yesterday = "Yesterday",
+    colorLabel = "Color",
+    search = "Search",
+    clearSearch = "Clear search",
+    completed = "Completed",
+    toDoList = "To-Do List",
+    collapseTasks = "Collapse tasks",
+    expandTasks = "Expand tasks",
+    addTask = "Add task",
+    emptyTasksHint = "No tasks for today. Tap + to add one.",
+    newTask = "New Task",
+    editTask = "Edit Task",
+    taskTitleLabel = "Task title",
+    dueDateLabel = "Due date",
+    noDate = "No date",
+    repeatLabel = "Repeat",
+    repeatOnce = "Once",
+    repeatDaily = "Daily",
+    repeatWeekly = "Weekly",
+    repeatMonthly = "Monthly",
+    newHabit = "New Habit",
+    habitNameLabel = "Habit name",
+    typeLabel = "Type",
+    trackingCount = "Count",
+    trackingSince = "Quit / Since",
+    trackingHealthConnect = "Health Connect",
+    healthConnectMetricLabel = "Health Connect Metric",
+    healthSteps = "Steps",
+    healthDistanceKm = "Distance (km)",
+    healthWorkoutMinutes = "Workout (min)",
+    healthCaloriesBurned = "Calories",
+    healthWeightKg = "Weight (kg)",
+    milestoneDaysLabel = "Milestone (days, optional)",
+    targetLabel = "Target",
+    stepLabel = "Step (+)",
+    goalCriteriaLabel = "Goal",
+    goalAtLeast = "At least",
+    goalLessThan = "Less than",
+    periodLabel = "Period",
+    periodHourly = "Hourly",
+    periodDaily = "Daily",
+    periodWeekly = "Weekly",
+    periodMonthly = "Monthly",
+    periodYearly = "Yearly",
+    periodAllTime = "All Time",
+    repeatDaysHint = "Repeat days (empty = every day)",
+    unitLabel = "Unit",
+    unitTimeSingular = "time",
+    unitTimePlural = "times",
+    unitMinuteSingular = "min",
+    unitMinutePlural = "min",
+    unitHourSingular = "hr",
+    unitHourPlural = "hrs",
+    unitCupSingular = "cup",
+    unitCupPlural = "cups",
+    unitPageSingular = "page",
+    unitPagePlural = "pages",
+    unitStepSingular = "step",
+    unitStepPlural = "steps",
+    unitKmSingular = "km",
+    unitKmPlural = "km",
+    unitMileSingular = "mi",
+    unitMilePlural = "mi",
+    unitCalorieSingular = "cal",
+    unitCaloriePlural = "cal",
+    unitCustomSingular = "unit",
+    unitCustomPlural = "units",
+    customUnitLabel = "Custom unit label",
+    tagsOptionalHint = "Tags (optional, comma-separated)",
+    tagsPlaceholder = "e.g. morning, health",
+    viewsAndDisplay = "Views & Display",
+    builtInViews = "Built-in views",
+    viewToday = "Today View",
+    viewAllHabits = "All Habits",
+    viewAllTasks = "All Tasks",
+    customViews = "Custom views",
+    tagsPrefix = "Tags",
+    defaultLabel = "Default",
+    completedItems = "Completed items",
+    completionModeOrdered = "Keep in order",
+    completionModeBottom = "Move to bottom",
+    completionModeHidden = "Hide completed",
+    addCustomViewButton = "+ New custom view",
+    newCustomView = "New custom view",
+    viewNameLabel = "View name",
+    filterByTags = "Filter by tags",
+    tagsCommaSeparated = "Tags (comma-separated)",
+    habitReports = "Habit Reports",
+    previousPeriod = "Previous period",
+    nextPeriod = "Next period",
+    noActiveHabits = "No active habits yet",
+    timerTitle = "Timer",
+    timerStopwatch = "Stopwatch",
+    timerCountdown = "Countdown",
+    completionNotification = "Completion Notification",
+    sessionEvents = "Session Events",
+    noEventsYet = "No events recorded yet.",
+    focusLabel = "Focus:",
+    selectFocusHabit = "Select Focus Habit",
+    timerStart = "Start",
+    timerPause = "Pause",
+    timerStop = "Stop",
+    timerResume = "Resume",
+    timerEventStart = "Start",
+    timerEventPause = "Pause",
+    timerEventResume = "Resume",
+    timerEventStop = "Stop",
+    timerEventComplete = "Complete",
+    newJournalEntry = "New Journal Entry",
+    editJournalEntry = "Edit Journal Entry",
+    searchJournalPlaceholder = "Search notes, labels...",
+    entryTypeNote = "Note",
+    entryTypeMood = "Mood",
+    entryTypeHabitLog = "Habit Log",
+    noJournalEntries = "No journal entries yet",
+    emptyJournalHint = "Tap + to log a note, mood, or habit reflection",
+    checked = "Checked",
+    unchecked = "Unchecked",
+    moreLinesSuffix = "more lines",
+    moodLabel = "Mood",
+    wordSingular = "word",
+    wordPlural = "words",
+    titleOptional = "Title (optional)",
+    entryTypeLabel = "Entry type",
+    addChecklistItem = "Add checklist item",
+    writeNotePlaceholder = "Write your note...",
+    labelsCommaSeparated = "Labels (comma-separated)",
+    linkToHabit = "Link to Habit",
+    addReminderBlock = "Add reminder block",
+    previousWeek = "Previous week",
+    nextWeek = "Next week",
+    newReminderBlock = "New Reminder Block",
+    editReminderBlock = "Edit Reminder Block",
+    habitSingular = "Habit",
+    taskSingular = "Task",
+    createHabitFirst = "Create a habit first to schedule it.",
+    createTaskFirst = "Create a task first to schedule it.",
+    timeLabel = "Time",
+    reminderEnabled = "Reminder enabled",
+    healthSyncingPrefix = "Syncing",
+    healthUnavailable = "Health Connect unavailable",
+    healthPermissionRequired = "Grant Health access",
+    healthSyncFailed = "Sync failed",
+    healthSyncPrefix = "Sync"
 )
+
+fun HabitusStrings.taskRepeatLabel(type: TaskRepeatType): String = when (type) {
+    TaskRepeatType.NONE -> repeatOnce
+    TaskRepeatType.DAILY -> repeatDaily
+    TaskRepeatType.WEEKLY -> repeatWeekly
+    TaskRepeatType.MONTHLY -> repeatMonthly
+}
+
+fun HabitusStrings.trackingTypeLabel(type: TrackingType): String = when (type) {
+    TrackingType.COUNT -> trackingCount
+    TrackingType.SINCE -> trackingSince
+    TrackingType.HEALTH_CONNECT -> trackingHealthConnect
+}
+
+fun HabitusStrings.healthMetricLabel(metric: HealthMetricType): String = when (metric) {
+    HealthMetricType.STEPS -> healthSteps
+    HealthMetricType.DISTANCE_KM -> healthDistanceKm
+    HealthMetricType.WORKOUT_MINUTES -> healthWorkoutMinutes
+    HealthMetricType.CALORIES_BURNED -> healthCaloriesBurned
+    HealthMetricType.WEIGHT_KG -> healthWeightKg
+}
+
+fun HabitusStrings.goalTypeLabel(type: GoalType): String = when (type) {
+    GoalType.AT_LEAST -> goalAtLeast
+    GoalType.LESS_THAN -> goalLessThan
+}
+
+fun HabitusStrings.durationPeriodLabel(period: DurationPeriod): String = when (period) {
+    DurationPeriod.HOURLY -> periodHourly
+    DurationPeriod.DAILY -> periodDaily
+    DurationPeriod.WEEKLY -> periodWeekly
+    DurationPeriod.MONTHLY -> periodMonthly
+    DurationPeriod.YEARLY -> periodYearly
+    DurationPeriod.ALL -> periodAllTime
+}
+
+fun HabitusStrings.unitPluralLabel(unit: HabitUnit): String = when (unit) {
+    HabitUnit.TIME -> unitTimePlural
+    HabitUnit.MINUTE -> unitMinutePlural
+    HabitUnit.HOUR -> unitHourPlural
+    HabitUnit.CUP -> unitCupPlural
+    HabitUnit.PAGE -> unitPagePlural
+    HabitUnit.STEP -> unitStepPlural
+    HabitUnit.KILOMETER -> unitKmPlural
+    HabitUnit.MILE -> unitMilePlural
+    HabitUnit.CALORIE -> unitCaloriePlural
+    HabitUnit.CUSTOM -> unitCustomPlural
+}
+
+fun HabitusStrings.unitSingularLabel(unit: HabitUnit): String = when (unit) {
+    HabitUnit.TIME -> unitTimeSingular
+    HabitUnit.MINUTE -> unitMinuteSingular
+    HabitUnit.HOUR -> unitHourSingular
+    HabitUnit.CUP -> unitCupSingular
+    HabitUnit.PAGE -> unitPageSingular
+    HabitUnit.STEP -> unitStepSingular
+    HabitUnit.KILOMETER -> unitKmSingular
+    HabitUnit.MILE -> unitMileSingular
+    HabitUnit.CALORIE -> unitCalorieSingular
+    HabitUnit.CUSTOM -> unitCustomSingular
+}
+
+fun HabitusStrings.formatUnit(unit: HabitUnit, count: Int, customLabel: String = ""): String {
+    val unitText = when {
+        unit == HabitUnit.CUSTOM && customLabel.isNotBlank() -> customLabel.trim()
+        count == 1 -> unitSingularLabel(unit)
+        else -> unitPluralLabel(unit)
+    }
+    return "$count $unitText"
+}
+
+fun HabitusStrings.builtInViewLabel(view: BuiltInView): String = when (view) {
+    BuiltInView.TODAY -> viewToday
+    BuiltInView.ALL_HABITS -> viewAllHabits
+    BuiltInView.ALL_TASKS -> viewAllTasks
+}
+
+fun HabitusStrings.viewCompletionModeLabel(mode: ViewCompletionMode): String = when (mode) {
+    ViewCompletionMode.ORDERED -> completionModeOrdered
+    ViewCompletionMode.BOTTOM -> completionModeBottom
+    ViewCompletionMode.HIDDEN -> completionModeHidden
+}
+
+fun HabitusStrings.reportTimeframeLabel(timeframe: ReportTimeframe): String = when (timeframe) {
+    ReportTimeframe.WEEK -> statsWeek
+    ReportTimeframe.MONTH -> statsMonth
+    ReportTimeframe.YEAR -> statsYear
+}
+
+fun HabitusStrings.timerModeLabel(mode: TimerMode): String = when (mode) {
+    TimerMode.STOPWATCH -> timerStopwatch
+    TimerMode.COUNTDOWN -> timerCountdown
+}
+
+fun HabitusStrings.timerEventLabel(type: TimerEventType): String = when (type) {
+    TimerEventType.START -> timerEventStart
+    TimerEventType.PAUSE -> timerEventPause
+    TimerEventType.RESUME -> timerEventResume
+    TimerEventType.STOP -> timerEventStop
+    TimerEventType.COMPLETE -> timerEventComplete
+}
+
+fun HabitusStrings.journalEntryTypeLabel(type: JournalEntryType): String = when (type) {
+    JournalEntryType.NOTE -> entryTypeNote
+    JournalEntryType.MOOD -> entryTypeMood
+    JournalEntryType.HABIT_LOG -> entryTypeHabitLog
+}
+
+fun HabitusStrings.formatWordCount(count: Int): String {
+    val label = if (count == 1) wordSingular else wordPlural
+    return "$count $label"
+}
 
 fun stringsFor(language: AppLanguage): HabitusStrings = when (language) {
     AppLanguage.PT_BR -> PtBrStrings

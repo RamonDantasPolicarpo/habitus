@@ -57,24 +57,24 @@ import dev.ramondantas.habitus.domain.model.Habit
 import dev.ramondantas.habitus.domain.model.ReminderSchedule
 import dev.ramondantas.habitus.domain.model.ReminderScheduleCalculator
 import dev.ramondantas.habitus.domain.model.TaskItem
+import dev.ramondantas.habitus.ui.theme.LocalHabitusStrings
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.time.temporal.TemporalAdjusters
-import java.util.Locale
 
 private const val START_HOUR = 6
 private const val END_HOUR = 22
 private val HOUR_HEIGHT = 56.dp
 private val TIME_GUTTER_WIDTH = 52.dp
-private val WEEK_RANGE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM d")
 
 @Composable
 fun ScheduleScreen(
     viewModel: ScheduleViewModel,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalHabitusStrings.current
     val weekOffset by viewModel.weekOffset.collectAsStateWithLifecycle()
     val schedules by viewModel.schedules.collectAsStateWithLifecycle()
     val habits by viewModel.habits.collectAsStateWithLifecycle()
@@ -105,7 +105,7 @@ fun ScheduleScreen(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary
             ) {
-                Icon(Icons.Default.Add, contentDescription = "Add reminder block")
+                Icon(Icons.Default.Add, contentDescription = strings.addReminderBlock)
             }
         }
     ) { innerPadding ->
@@ -166,8 +166,12 @@ private fun WeekNavigationHeader(
     onToday: () -> Unit,
     onNextWeek: () -> Unit
 ) {
+    val strings = LocalHabitusStrings.current
+    val formatter = remember(strings.shortDatePattern, strings.locale) {
+        DateTimeFormatter.ofPattern(strings.shortDatePattern, strings.locale)
+    }
     val weekEnd = weekStart.plusDays(6)
-    val rangeLabel = "${weekStart.format(WEEK_RANGE_FORMATTER)} – ${weekEnd.format(WEEK_RANGE_FORMATTER)}"
+    val rangeLabel = "${weekStart.format(formatter)} – ${weekEnd.format(formatter)}"
 
     Row(
         modifier = Modifier
@@ -185,13 +189,13 @@ private fun WeekNavigationHeader(
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onPreviousWeek) {
-                Icon(Icons.Default.ChevronLeft, contentDescription = "Previous week")
+                Icon(Icons.Default.ChevronLeft, contentDescription = strings.previousWeek)
             }
             TextButton(onClick = onToday) {
-                Text("Today")
+                Text(strings.today)
             }
             IconButton(onClick = onNextWeek) {
-                Icon(Icons.Default.ChevronRight, contentDescription = "Next week")
+                Icon(Icons.Default.ChevronRight, contentDescription = strings.nextWeek)
             }
         }
     }
@@ -202,6 +206,7 @@ private fun DayColumnHeaders(
     weekDates: List<LocalDate>,
     today: LocalDate
 ) {
+    val strings = LocalHabitusStrings.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -216,7 +221,7 @@ private fun DayColumnHeaders(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()),
+                    text = date.dayOfWeek.getDisplayName(TextStyle.SHORT, strings.locale),
                     style = MaterialTheme.typography.labelSmall,
                     color = if (isToday) {
                         MaterialTheme.colorScheme.primary
@@ -245,6 +250,7 @@ private fun HourlyWeekGrid(
     blocksByDay: Map<LocalDate, List<ReminderSchedule>>,
     onBlockClick: (ReminderSchedule) -> Unit
 ) {
+    val strings = LocalHabitusStrings.current
     val totalHours = END_HOUR - START_HOUR + 1
     val gridHeight = HOUR_HEIGHT * totalHours
     val scrollState = rememberScrollState()
@@ -265,7 +271,7 @@ private fun HourlyWeekGrid(
                     contentAlignment = Alignment.TopEnd
                 ) {
                     Text(
-                        text = formatHourLabel(hour),
+                        text = formatHourLabel(hour, strings.use24HourTime),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.End
@@ -386,6 +392,7 @@ private fun ReminderEditorDialog(
     onSave: (ReminderSchedule) -> Unit,
     onDelete: (() -> Unit)?
 ) {
+    val strings = LocalHabitusStrings.current
     var isHabit by remember(initial) { mutableStateOf(initial?.isHabit ?: habits.isNotEmpty()) }
     var selectedTargetId by remember(initial) {
         mutableStateOf(
@@ -417,7 +424,7 @@ private fun ReminderEditorDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text(if (initial == null) "New Reminder Block" else "Edit Reminder Block")
+            Text(if (initial == null) strings.newReminderBlock else strings.editReminderBlock)
         },
         text = {
             Column(
@@ -434,7 +441,7 @@ private fun ReminderEditorDialog(
                             isHabit = true
                             selectedTargetId = habits.firstOrNull()?.id.orEmpty()
                         },
-                        label = { Text("Habit") }
+                        label = { Text(strings.habitSingular) }
                     )
                     FilterChip(
                         selected = !isHabit,
@@ -442,7 +449,7 @@ private fun ReminderEditorDialog(
                             isHabit = false
                             selectedTargetId = tasks.firstOrNull()?.id.orEmpty()
                         },
-                        label = { Text("Task") }
+                        label = { Text(strings.taskSingular) }
                     )
                 }
 
@@ -454,7 +461,7 @@ private fun ReminderEditorDialog(
                 }
                 if (targets.isEmpty()) {
                     Text(
-                        text = if (isHabit) "Create a habit first to schedule it." else "Create a task first to schedule it.",
+                        text = if (isHabit) strings.createHabitFirst else strings.createTaskFirst,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -481,7 +488,7 @@ private fun ReminderEditorDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Time", style = MaterialTheme.typography.labelLarge)
+                    Text(strings.timeLabel, style = MaterialTheme.typography.labelLarge)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = { hour = (hour + 23) % 24 }) { Text("-") }
                         Text(
@@ -545,7 +552,7 @@ private fun ReminderEditorDialog(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = day.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
+                                text = day.getDisplayName(TextStyle.NARROW, strings.locale),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (active) {
                                     MaterialTheme.colorScheme.onPrimary
@@ -563,7 +570,7 @@ private fun ReminderEditorDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Reminder enabled", style = MaterialTheme.typography.bodyMedium)
+                    Text(strings.reminderEnabled, style = MaterialTheme.typography.bodyMedium)
                     Switch(checked = enabled, onCheckedChange = { enabled = it })
                 }
             }
@@ -572,7 +579,7 @@ private fun ReminderEditorDialog(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (onDelete != null) {
                     TextButton(onClick = onDelete) {
-                        Text("Delete", color = MaterialTheme.colorScheme.error)
+                        Text(strings.delete, color = MaterialTheme.colorScheme.error)
                     }
                 }
                 TextButton(
@@ -599,21 +606,25 @@ private fun ReminderEditorDialog(
                         onSave(schedule)
                     }
                 ) {
-                    Text("Save")
+                    Text(strings.save)
                 }
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(strings.cancel)
             }
         }
     )
 }
 
-private fun formatHourLabel(hour: Int): String = when {
-    hour == 0 -> "12 AM"
-    hour < 12 -> "$hour AM"
-    hour == 12 -> "12 PM"
-    else -> "${hour - 12} PM"
+private fun formatHourLabel(hour: Int, use24HourTime: Boolean): String = if (use24HourTime) {
+    "%02d:00".format(hour)
+} else {
+    when {
+        hour == 0 -> "12 AM"
+        hour < 12 -> "$hour AM"
+        hour == 12 -> "12 PM"
+        else -> "${hour - 12} PM"
+    }
 }

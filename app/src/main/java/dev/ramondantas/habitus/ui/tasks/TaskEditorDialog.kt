@@ -33,6 +33,8 @@ import androidx.compose.ui.unit.dp
 import dev.ramondantas.habitus.domain.model.TaskItem
 import dev.ramondantas.habitus.domain.model.TaskRepeatType
 import dev.ramondantas.habitus.ui.theme.HabitusHabitPalette
+import dev.ramondantas.habitus.ui.theme.LocalHabitusStrings
+import dev.ramondantas.habitus.ui.theme.taskRepeatLabel
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -44,6 +46,7 @@ fun TaskEditorDialog(
     onSave: (TaskItem) -> Unit,
     onDelete: (() -> Unit)? = null
 ) {
+    val strings = LocalHabitusStrings.current
     val todayEpoch = defaultDate.toEpochDay()
     val tomorrowEpoch = defaultDate.plusDays(1).toEpochDay()
 
@@ -58,7 +61,7 @@ fun TaskEditorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (initialTask == null) "New Task" else "Edit Task") },
+        title = { Text(if (initialTask == null) strings.newTask else strings.editTask) },
         text = {
             Column(
                 modifier = Modifier
@@ -69,13 +72,13 @@ fun TaskEditorDialog(
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("Task title") },
+                    label = { Text(strings.taskTitleLabel) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 Text(
-                    text = "Due date",
+                    text = strings.dueDateLabel,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -87,21 +90,21 @@ fun TaskEditorDialog(
                     FilterChip(
                         selected = dueEpochDay == null,
                         onClick = { dueEpochDay = null },
-                        label = { Text("No date") }
+                        label = { Text(strings.noDate) }
                     )
                     FilterChip(
                         selected = dueEpochDay == todayEpoch,
                         onClick = { dueEpochDay = todayEpoch },
-                        label = { Text("Today") }
+                        label = { Text(strings.today) }
                     )
                     FilterChip(
                         selected = dueEpochDay == tomorrowEpoch,
                         onClick = { dueEpochDay = tomorrowEpoch },
-                        label = { Text("Tomorrow") }
+                        label = { Text(strings.tomorrow) }
                     )
                     if (hasCustomDue) {
                         val formatted = LocalDate.ofEpochDay(dueEpochDay!!)
-                            .format(DateTimeFormatter.ofPattern("MMM d"))
+                            .format(DateTimeFormatter.ofPattern(strings.shortDatePattern, strings.locale))
                         FilterChip(
                             selected = true,
                             onClick = {},
@@ -111,7 +114,7 @@ fun TaskEditorDialog(
                 }
 
                 Text(
-                    text = "Repeat",
+                    text = strings.repeatLabel,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -124,13 +127,13 @@ fun TaskEditorDialog(
                         FilterChip(
                             selected = repeatType == type,
                             onClick = { repeatType = type },
-                            label = { Text(type.label) }
+                            label = { Text(strings.taskRepeatLabel(type)) }
                         )
                     }
                 }
 
                 Text(
-                    text = "Color",
+                    text = strings.colorLabel,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -168,13 +171,13 @@ fun TaskEditorDialog(
                 if (initialTask != null && onDelete != null) {
                     TextButton(onClick = onDelete) {
                         Text(
-                            text = "Delete",
+                            text = strings.delete,
                             color = MaterialTheme.colorScheme.error
                         )
                     }
                 }
                 TextButton(onClick = onDismiss) {
-                    Text("Cancel")
+                    Text(strings.cancel)
                 }
             }
         },
@@ -194,7 +197,7 @@ fun TaskEditorDialog(
                     onSave(saved)
                 }
             ) {
-                Text("Save")
+                Text(strings.save)
             }
         }
     )

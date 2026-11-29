@@ -54,6 +54,9 @@ import dev.ramondantas.habitus.domain.HabitReportSummary
 import dev.ramondantas.habitus.domain.HeatmapCell
 import dev.ramondantas.habitus.domain.HeatmapCellState
 import dev.ramondantas.habitus.domain.ReportTimeframe
+import dev.ramondantas.habitus.ui.theme.LocalHabitusStrings
+import dev.ramondantas.habitus.ui.theme.formatUnit
+import dev.ramondantas.habitus.ui.theme.reportTimeframeLabel
 
 private const val HEATMAP_ROWS = 7
 
@@ -63,6 +66,7 @@ fun ReportsScreen(
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalHabitusStrings.current
     val timeframe by viewModel.timeframe.collectAsStateWithLifecycle()
     val periodOffset by viewModel.periodOffset.collectAsStateWithLifecycle()
     val reports by viewModel.reports.collectAsStateWithLifecycle()
@@ -87,12 +91,12 @@ fun ReportsScreen(
                 IconButton(onClick = onClose) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "Close"
+                        contentDescription = strings.close
                     )
                 }
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
-                    text = "Habit Reports",
+                    text = strings.habitReports,
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold
                 )
@@ -122,19 +126,19 @@ fun ReportsScreen(
                     IconButton(onClick = { viewModel.shiftPeriod(-1) }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                            contentDescription = "Previous period"
+                            contentDescription = strings.previousPeriod
                         )
                     }
                     TextButton(
                         onClick = viewModel::jumpToToday,
                         enabled = periodOffset != 0
                     ) {
-                        Text("Today")
+                        Text(strings.today)
                     }
                     IconButton(onClick = { viewModel.shiftPeriod(1) }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = "Next period"
+                            contentDescription = strings.nextPeriod
                         )
                     }
                 }
@@ -148,7 +152,7 @@ fun ReportsScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "No active habits yet",
+                        text = strings.noActiveHabits,
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -172,6 +176,7 @@ private fun TimeframeSegmentedControl(
     selected: ReportTimeframe,
     onSelect: (ReportTimeframe) -> Unit
 ) {
+    val strings = LocalHabitusStrings.current
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
@@ -196,7 +201,7 @@ private fun TimeframeSegmentedControl(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = option.label,
+                            text = strings.reportTimeframeLabel(option),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                             color = if (isSelected) {
@@ -214,9 +219,10 @@ private fun TimeframeSegmentedControl(
 
 @Composable
 private fun HabitReportCard(summary: HabitReportSummary) {
+    val strings = LocalHabitusStrings.current
     val habit = summary.habit
     val habitColor = Color(habit.colorArgb)
-    val targetText = habit.unit.format(habit.targetAmount, habit.customUnitLabel)
+    val targetText = strings.formatUnit(habit.unit, habit.targetAmount, habit.customUnitLabel)
     val checkTint = if (habitColor.luminance() > 0.55f) Color(0xFF0F172A) else Color.White
 
     Surface(

@@ -21,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -61,6 +62,7 @@ import dev.ramondantas.habitus.ui.schedule.ScheduleViewModel
 import dev.ramondantas.habitus.ui.settings.BiometricLockHelper
 import dev.ramondantas.habitus.ui.settings.SettingsScreen
 import dev.ramondantas.habitus.ui.tasks.TasksViewModel
+import dev.ramondantas.habitus.ui.theme.HabitusIcons
 import dev.ramondantas.habitus.ui.theme.HabitusTheme
 import dev.ramondantas.habitus.ui.theme.LocalHabitusStrings
 import dev.ramondantas.habitus.ui.theme.stringsFor
@@ -74,10 +76,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 enum class HabitusTab(val label: String, val icon: ImageVector) {
-    Tracker("Tracker", Icons.Default.CheckBox),
-    Journal("Journal", Icons.Default.Book),
-    Schedule("Schedule", Icons.Default.CalendarMonth),
-    Settings("Settings", Icons.Default.Settings)
+    Tracker("Tracker", HabitusIcons.Tasks),
+    Journal("Journal", HabitusIcons.Journal),
+    Schedule("Schedule", HabitusIcons.Calendar),
+    Settings("Settings", HabitusIcons.Settings)
 }
 
 @Composable
@@ -132,7 +134,7 @@ fun HabitusApp(
         if (settings.appLockEnabled && !isUnlocked) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Default.Lock, contentDescription = "Locked")
+                    Icon(HabitusIcons.Lock, contentDescription = strings.appLockTitle)
                     Spacer(modifier = Modifier.height(12.dp))
                     Text("Habitus is locked", style = MaterialTheme.typography.titleMedium)
                     Spacer(modifier = Modifier.height(12.dp))
@@ -202,8 +204,12 @@ fun HabitusApp(
         }
 
         Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
             bottomBar = {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    tonalElevation = 0.dp
+                ) {
                     HabitusTab.entries.forEach { tab ->
                         val tabLabel = when (tab) {
                             HabitusTab.Tracker -> strings.tabTracker
@@ -215,7 +221,14 @@ fun HabitusApp(
                             selected = selectedTab == tab,
                             onClick = { selectedTab = tab },
                             icon = { Icon(imageVector = tab.icon, contentDescription = tabLabel) },
-                            label = { Text(tabLabel) }
+                            label = { Text(tabLabel) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.onSurface,
+                                selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                                indicatorColor = MaterialTheme.colorScheme.surfaceVariant,
+                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         )
                     }
                 }

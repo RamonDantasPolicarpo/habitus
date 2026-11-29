@@ -19,27 +19,51 @@ val HabitusHabitPalette: List<Long> = listOf(
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF38BDF8),
-    onPrimary = Color(0xFF06202E),
-    background = Color(0xFF0E1116),
-    onBackground = Color(0xFFF1F5F9),
-    surface = Color(0xFF161B22),
-    onSurface = Color(0xFFF1F5F9),
-    surfaceVariant = Color(0xFF21262D),
-    onSurfaceVariant = Color(0xFF94A3B8),
-    outline = Color(0xFF30363D)
+    primary = Color(0xFFF4F4F5),
+    onPrimary = Color(0xFF141416),
+    primaryContainer = Color(0xFF26262B),
+    onPrimaryContainer = Color(0xFFF4F4F5),
+    secondary = Color(0xFFA1A1AA),
+    onSecondary = Color(0xFF141416),
+    secondaryContainer = Color(0xFF26262B),
+    onSecondaryContainer = Color(0xFFF4F4F5),
+    background = Color(0xFF141416),
+    onBackground = Color(0xFFF4F4F5),
+    surface = Color(0xFF1E1E22),
+    onSurface = Color(0xFFF4F4F5),
+    surfaceVariant = Color(0xFF26262B),
+    onSurfaceVariant = Color(0xFFA1A1AA),
+    surfaceContainerLowest = Color(0xFF141416),
+    surfaceContainerLow = Color(0xFF1A1A1E),
+    surfaceContainer = Color(0xFF1E1E22),
+    surfaceContainerHigh = Color(0xFF26262B),
+    surfaceContainerHighest = Color(0xFF2E2E34),
+    outline = Color(0xFF2E2E34),
+    outlineVariant = Color(0xFF26262B)
 )
 
 private val LightColors = lightColorScheme(
-    primary = Color(0xFF0284C7),
-    onPrimary = Color.White,
-    background = Color(0xFFF6F8FA),
-    onBackground = Color(0xFF0F172A),
+    primary = Color(0xFF18181B),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFECECEF),
+    onPrimaryContainer = Color(0xFF18181B),
+    secondary = Color(0xFF71717A),
+    onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFECECEF),
+    onSecondaryContainer = Color(0xFF18181B),
+    background = Color(0xFFF7F7F8),
+    onBackground = Color(0xFF18181B),
     surface = Color(0xFFFFFFFF),
-    onSurface = Color(0xFF0F172A),
-    surfaceVariant = Color(0xFFE2E8F0),
-    onSurfaceVariant = Color(0xFF475569),
-    outline = Color(0xFFCBD5E1)
+    onSurface = Color(0xFF18181B),
+    surfaceVariant = Color(0xFFECECEF),
+    onSurfaceVariant = Color(0xFF71717A),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF7F7F8),
+    surfaceContainer = Color(0xFFF4F4F6),
+    surfaceContainerHigh = Color(0xFFECECEF),
+    surfaceContainerHighest = Color(0xFFE4E4E7),
+    outline = Color(0xFFE4E4E7),
+    outlineVariant = Color(0xFFE4E4E7)
 )
 
 @Composable

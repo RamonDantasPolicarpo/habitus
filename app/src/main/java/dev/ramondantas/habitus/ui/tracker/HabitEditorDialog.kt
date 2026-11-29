@@ -42,9 +42,14 @@ import dev.ramondantas.habitus.domain.model.HealthMetricType
 import dev.ramondantas.habitus.domain.model.RepeatSchedule
 import dev.ramondantas.habitus.domain.model.TrackingType
 import dev.ramondantas.habitus.ui.theme.HabitusHabitPalette
+import dev.ramondantas.habitus.ui.theme.LocalHabitusStrings
+import dev.ramondantas.habitus.ui.theme.durationPeriodLabel
+import dev.ramondantas.habitus.ui.theme.goalTypeLabel
+import dev.ramondantas.habitus.ui.theme.healthMetricLabel
+import dev.ramondantas.habitus.ui.theme.trackingTypeLabel
+import dev.ramondantas.habitus.ui.theme.unitPluralLabel
 import java.time.DayOfWeek
 import java.time.format.TextStyle
-import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 @Composable
@@ -53,6 +58,7 @@ fun HabitEditorDialog(
     onDismiss: () -> Unit,
     onSave: (Habit) -> Unit
 ) {
+    val strings = LocalHabitusStrings.current
     var name by remember { mutableStateOf(initialHabit?.name.orEmpty()) }
     var trackingType by remember { mutableStateOf(initialHabit?.trackingType ?: TrackingType.COUNT) }
     var healthMetric by remember { mutableStateOf(initialHabit?.healthMetricType ?: HealthMetricType.STEPS) }
@@ -76,7 +82,7 @@ fun HabitEditorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (initialHabit == null) "New Habit" else "Edit Habit") },
+        title = { Text(if (initialHabit == null) strings.newHabit else strings.editHabit) },
         text = {
             Column(
                 modifier = Modifier
@@ -87,12 +93,12 @@ fun HabitEditorDialog(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Habit name") },
+                    label = { Text(strings.habitNameLabel) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                SectionLabel("Type")
+                SectionLabel(strings.typeLabel)
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -101,13 +107,13 @@ fun HabitEditorDialog(
                         FilterChip(
                             selected = trackingType == type,
                             onClick = { trackingType = type },
-                            label = { Text(type.label) }
+                            label = { Text(strings.trackingTypeLabel(type)) }
                         )
                     }
                 }
 
                 if (trackingType == TrackingType.HEALTH_CONNECT) {
-                    SectionLabel("Health Connect Metric")
+                    SectionLabel(strings.healthConnectMetricLabel)
                     Row(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -116,7 +122,7 @@ fun HabitEditorDialog(
                             FilterChip(
                                 selected = healthMetric == metric,
                                 onClick = { healthMetric = metric },
-                                label = { Text(metric.label) }
+                                label = { Text(strings.healthMetricLabel(metric)) }
                             )
                         }
                     }
@@ -126,7 +132,7 @@ fun HabitEditorDialog(
                     OutlinedTextField(
                         value = milestoneDaysText,
                         onValueChange = { if (it.all(Char::isDigit)) milestoneDaysText = it },
-                        label = { Text("Milestone (days, optional)") },
+                        label = { Text(strings.milestoneDaysLabel) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth()
@@ -136,7 +142,7 @@ fun HabitEditorDialog(
                     OutlinedTextField(
                         value = targetText,
                         onValueChange = { if (it.all(Char::isDigit)) targetText = it },
-                        label = { Text("Target") },
+                        label = { Text(strings.targetLabel) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f)
@@ -144,25 +150,25 @@ fun HabitEditorDialog(
                     OutlinedTextField(
                         value = stepText,
                         onValueChange = { if (it.all(Char::isDigit)) stepText = it },
-                        label = { Text("Step (+)") },
+                        label = { Text(strings.stepLabel) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f)
                     )
                 }
 
-                SectionLabel("Goal")
+                SectionLabel(strings.goalCriteriaLabel)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     GoalType.entries.forEach { type ->
                         FilterChip(
                             selected = selectedGoalType == type,
                             onClick = { selectedGoalType = type },
-                            label = { Text(type.label) }
+                            label = { Text(strings.goalTypeLabel(type)) }
                         )
                     }
                 }
 
-                SectionLabel("Period")
+                SectionLabel(strings.periodLabel)
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -171,13 +177,13 @@ fun HabitEditorDialog(
                         FilterChip(
                             selected = selectedPeriod == period,
                             onClick = { selectedPeriod = period },
-                            label = { Text(period.label) }
+                            label = { Text(strings.durationPeriodLabel(period)) }
                         )
                     }
                 }
 
                 if (selectedPeriod == DurationPeriod.DAILY) {
-                    SectionLabel("Repeat days (empty = every day)")
+                    SectionLabel(strings.repeatDaysHint)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
@@ -198,7 +204,7 @@ fun HabitEditorDialog(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = day.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
+                                    text = day.getDisplayName(TextStyle.NARROW, strings.locale),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = if (isSelected) MaterialTheme.colorScheme.onPrimary
@@ -209,7 +215,7 @@ fun HabitEditorDialog(
                     }
                 }
 
-                SectionLabel("Unit")
+                SectionLabel(strings.unitLabel)
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -218,7 +224,7 @@ fun HabitEditorDialog(
                         FilterChip(
                             selected = selectedUnit == unit,
                             onClick = { selectedUnit = unit },
-                            label = { Text(unit.plural) }
+                            label = { Text(strings.unitPluralLabel(unit)) }
                         )
                     }
                 }
@@ -227,23 +233,23 @@ fun HabitEditorDialog(
                     OutlinedTextField(
                         value = customUnit,
                         onValueChange = { customUnit = it },
-                        label = { Text("Custom unit label") },
+                        label = { Text(strings.customUnitLabel) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
                 } // end COUNT options
 
-                SectionLabel("Tags (optional, comma-separated)")
+                SectionLabel(strings.tagsOptionalHint)
                 OutlinedTextField(
                     value = tagsInput,
                     onValueChange = { tagsInput = it },
-                    label = { Text("e.g. morning, health") },
+                    label = { Text(strings.tagsPlaceholder) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                SectionLabel("Color")
+                SectionLabel(strings.colorLabel)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -295,12 +301,12 @@ fun HabitEditorDialog(
                 },
                 enabled = name.isNotBlank()
             ) {
-                Text(if (initialHabit == null) "Create" else "Save")
+                Text(if (initialHabit == null) strings.create else strings.save)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(strings.cancel)
             }
         }
     )

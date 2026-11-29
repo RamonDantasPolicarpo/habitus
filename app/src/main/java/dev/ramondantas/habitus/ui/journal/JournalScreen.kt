@@ -59,18 +59,20 @@ import dev.ramondantas.habitus.domain.model.Habit
 import dev.ramondantas.habitus.domain.model.JournalEntryType
 import dev.ramondantas.habitus.domain.model.JournalNote
 import dev.ramondantas.habitus.domain.model.WordCountCalculator
+import dev.ramondantas.habitus.ui.theme.LocalHabitusStrings
+import dev.ramondantas.habitus.ui.theme.formatWordCount
+import dev.ramondantas.habitus.ui.theme.journalEntryTypeLabel
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
-
-private val TimestampFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM d, HH:mm")
 
 @Composable
 fun JournalScreen(
     viewModel: JournalViewModel,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalHabitusStrings.current
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val selectedLabel by viewModel.selectedLabel.collectAsStateWithLifecycle()
     val selectedType by viewModel.selectedType.collectAsStateWithLifecycle()
@@ -93,7 +95,7 @@ fun JournalScreen(
                     showEditor = true
                 }
             ) {
-                Icon(imageVector = Icons.Default.Add, contentDescription = "New journal entry")
+                Icon(imageVector = Icons.Default.Add, contentDescription = strings.newJournalEntry)
             }
         }
     ) { innerPadding ->
@@ -110,7 +112,7 @@ fun JournalScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Journal",
+                    text = strings.tabJournal,
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold
                 )
@@ -130,12 +132,12 @@ fun JournalScreen(
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = viewModel::updateSearchQuery,
-                placeholder = { Text("Search notes, labels...") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search") },
+                placeholder = { Text(strings.searchJournalPlaceholder) },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = strings.search) },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = { viewModel.updateSearchQuery("") }) {
-                            Icon(Icons.Default.Close, contentDescription = "Clear search")
+                            Icon(Icons.Default.Close, contentDescription = strings.clearSearch)
                         }
                     }
                 },
@@ -152,13 +154,13 @@ fun JournalScreen(
                 FilterChip(
                     selected = selectedType == null,
                     onClick = { viewModel.selectType(null) },
-                    label = { Text("All") }
+                    label = { Text(strings.statsAll) }
                 )
                 JournalEntryType.entries.forEach { type ->
                     FilterChip(
                         selected = selectedType == type,
                         onClick = { viewModel.selectType(type) },
-                        label = { Text(type.label) }
+                        label = { Text(strings.journalEntryTypeLabel(type)) }
                     )
                 }
             }
@@ -198,12 +200,12 @@ fun JournalScreen(
                             modifier = Modifier.size(36.dp)
                         )
                         Text(
-                            text = "No journal entries yet",
+                            text = strings.noJournalEntries,
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = "Tap + to log a note, mood, or habit reflection",
+                            text = strings.emptyJournalHint,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -261,10 +263,11 @@ private fun JournalNoteCard(
     onClick: () -> Unit,
     onToggleChecklistLine: (Int) -> Unit
 ) {
-    val formattedTimestamp = remember(note.createdAtMillis) {
+    val strings = LocalHabitusStrings.current
+    val formattedTimestamp = remember(note.createdAtMillis, strings.timestampPattern, strings.locale) {
         Instant.ofEpochMilli(note.createdAtMillis)
             .atZone(ZoneId.systemDefault())
-            .format(TimestampFormatter)
+            .format(DateTimeFormatter.ofPattern(strings.timestampPattern, strings.locale))
     }
 
     Surface(
@@ -288,7 +291,7 @@ private fun JournalNoteCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = note.title.ifBlank { note.entryType.label },
+                    text = note.title.ifBlank { strings.journalEntryTypeLabel(note.entryType) },
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
@@ -325,7 +328,7 @@ private fun JournalNoteCard(
                                     } else {
                                         Icons.Default.CheckBoxOutlineBlank
                                     },
-                                    contentDescription = if (isChecked) "Checked" else "Unchecked",
+                                    contentDescription = if (isChecked) strings.checked else strings.unchecked,
                                     tint = if (isChecked) {
                                         MaterialTheme.colorScheme.primary
                                     } else {
@@ -358,7 +361,7 @@ private fun JournalNoteCard(
                     }
                     if (lines.size > 6) {
                         Text(
-                            text = "+${lines.size - 6} more lines",
+                            text = "+${lines.size - 6} ${strings.moreLinesSuffix}",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -378,7 +381,7 @@ private fun JournalNoteCard(
                     color = MaterialTheme.colorScheme.surfaceVariant
                 ) {
                     Text(
-                        text = note.entryType.label,
+                        text = strings.journalEntryTypeLabel(note.entryType),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -391,7 +394,7 @@ private fun JournalNoteCard(
                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
                     ) {
                         Text(
-                            text = "Mood ${note.moodPercent}%",
+                            text = "${strings.moodLabel} ${note.moodPercent}%",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.primary,
@@ -404,7 +407,7 @@ private fun JournalNoteCard(
                         color = MaterialTheme.colorScheme.surfaceVariant
                     ) {
                         Text(
-                            text = "${note.wordCount} words",
+                            text = strings.formatWordCount(note.wordCount),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -465,6 +468,7 @@ private fun JournalEditorDialog(
     onSave: (JournalNote) -> Unit,
     onDelete: (() -> Unit)? = null
 ) {
+    val strings = LocalHabitusStrings.current
     var title by remember { mutableStateOf(initialNote?.title.orEmpty()) }
     var body by remember { mutableStateOf(initialNote?.body.orEmpty()) }
     var entryType by remember { mutableStateOf(initialNote?.entryType ?: JournalEntryType.NOTE) }
@@ -484,7 +488,7 @@ private fun JournalEditorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (initialNote == null) "New Journal Entry" else "Edit Journal Entry") },
+        title = { Text(if (initialNote == null) strings.newJournalEntry else strings.editJournalEntry) },
         text = {
             Column(
                 modifier = Modifier
@@ -495,13 +499,13 @@ private fun JournalEditorDialog(
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("Title (optional)") },
+                    label = { Text(strings.titleOptional) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 Text(
-                    text = "Entry type",
+                    text = strings.entryTypeLabel,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -515,7 +519,7 @@ private fun JournalEditorDialog(
                         FilterChip(
                             selected = entryType == type,
                             onClick = { entryType = type },
-                            label = { Text(type.label) }
+                            label = { Text(strings.journalEntryTypeLabel(type)) }
                         )
                     }
                 }
@@ -523,7 +527,7 @@ private fun JournalEditorDialog(
                 if (entryType == JournalEntryType.MOOD) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            text = "Mood: $moodPercent%",
+                            text = "${strings.moodLabel}: $moodPercent%",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -555,10 +559,10 @@ private fun JournalEditorDialog(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Add checklist item")
+                        Text(strings.addChecklistItem)
                     }
                     Text(
-                        text = "$liveWordCount words",
+                        text = strings.formatWordCount(liveWordCount),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -567,7 +571,7 @@ private fun JournalEditorDialog(
                 OutlinedTextField(
                     value = body,
                     onValueChange = { body = it },
-                    label = { Text("Write your note...") },
+                    label = { Text(strings.writeNotePlaceholder) },
                     minLines = 4,
                     maxLines = 8,
                     modifier = Modifier.fillMaxWidth()
@@ -576,7 +580,7 @@ private fun JournalEditorDialog(
                 OutlinedTextField(
                     value = labelsText,
                     onValueChange = { labelsText = it },
-                    label = { Text("Labels (comma-separated)") },
+                    label = { Text(strings.labelsCommaSeparated) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -608,7 +612,7 @@ private fun JournalEditorDialog(
 
                 if (habits.isNotEmpty()) {
                     Text(
-                        text = "Link to Habit",
+                        text = strings.linkToHabit,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -621,7 +625,7 @@ private fun JournalEditorDialog(
                         FilterChip(
                             selected = linkedHabitId == null,
                             onClick = { linkedHabitId = null },
-                            label = { Text("None") }
+                            label = { Text(strings.none) }
                         )
                         habits.forEach { habit ->
                             FilterChip(
@@ -660,18 +664,18 @@ private fun JournalEditorDialog(
                     )
                 }
             ) {
-                Text("Save")
+                Text(strings.save)
             }
         },
         dismissButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (onDelete != null) {
                     TextButton(onClick = onDelete) {
-                        Text("Delete", color = MaterialTheme.colorScheme.error)
+                        Text(strings.delete, color = MaterialTheme.colorScheme.error)
                     }
                 }
                 TextButton(onClick = onDismiss) {
-                    Text("Cancel")
+                    Text(strings.cancel)
                 }
             }
         }

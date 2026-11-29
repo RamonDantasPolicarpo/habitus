@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
@@ -24,11 +25,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.ramondantas.habitus.domain.model.BuiltInView
 import dev.ramondantas.habitus.domain.model.CustomView
 import dev.ramondantas.habitus.domain.model.ViewCompletionMode
+import dev.ramondantas.habitus.ui.theme.LocalHabitusStrings
+import dev.ramondantas.habitus.ui.theme.builtInViewLabel
+import dev.ramondantas.habitus.ui.theme.viewCompletionModeLabel
 
 @Composable
 fun ViewSwitcherDialog(
@@ -44,6 +49,7 @@ fun ViewSwitcherDialog(
     onSetDefaultCustomView: ((String) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
+    val strings = LocalHabitusStrings.current
     var showCreateForm by remember { mutableStateOf(false) }
     var newViewName by remember { mutableStateOf("") }
     var newTagsInput by remember { mutableStateOf("") }
@@ -52,7 +58,7 @@ fun ViewSwitcherDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Views & Display") },
+        title = { Text(strings.viewsAndDisplay) },
         text = {
             Column(
                 modifier = Modifier
@@ -60,10 +66,10 @@ fun ViewSwitcherDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                SectionLabel("Built-in views")
+                SectionLabel(strings.builtInViews)
                 BuiltInView.entries.forEach { view ->
                     ViewOptionRow(
-                        title = view.label,
+                        title = strings.builtInViewLabel(view),
                         subtitle = null,
                         selected = activeViewId == view.id,
                         onClick = {
@@ -75,14 +81,14 @@ fun ViewSwitcherDialog(
 
                 if (customViews.isNotEmpty()) {
                     HorizontalDivider()
-                    SectionLabel("Custom views")
+                    SectionLabel(strings.customViews)
                     customViews.forEach { view ->
                         val subtitleParts = buildList {
                             if (view.filterTags.isNotEmpty()) {
-                                add("Tags: ${view.filterTags.joinToString(", ")}")
+                                add("${strings.tagsPrefix}: ${view.filterTags.joinToString(", ")}")
                             }
                             if (view.isDefault) {
-                                add("Default")
+                                add(strings.defaultLabel)
                             }
                         }
                         Row(
@@ -101,12 +107,12 @@ fun ViewSwitcherDialog(
                             )
                             if (onSetDefaultCustomView != null && !view.isDefault) {
                                 TextButton(onClick = { onSetDefaultCustomView(view.id) }) {
-                                    Text("Default")
+                                    Text(strings.defaultLabel)
                                 }
                             }
                             if (onDeleteCustomView != null) {
                                 TextButton(onClick = { onDeleteCustomView(view.id) }) {
-                                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                                    Text(strings.delete, color = MaterialTheme.colorScheme.error)
                                 }
                             }
                         }
@@ -114,7 +120,7 @@ fun ViewSwitcherDialog(
                 }
 
                 HorizontalDivider()
-                SectionLabel("Completed items")
+                SectionLabel(strings.completedItems)
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -123,7 +129,7 @@ fun ViewSwitcherDialog(
                         FilterChip(
                             selected = activeCompletionMode == mode,
                             onClick = { onChangeCompletionMode(mode) },
-                            label = { Text(mode.label) }
+                            label = { Text(strings.viewCompletionModeLabel(mode)) }
                         )
                     }
                 }
@@ -131,21 +137,21 @@ fun ViewSwitcherDialog(
                 HorizontalDivider()
                 if (!showCreateForm) {
                     TextButton(onClick = { showCreateForm = true }) {
-                        Text("+ New custom view")
+                        Text(strings.addCustomViewButton)
                     }
                 } else {
-                    SectionLabel("New custom view")
+                    SectionLabel(strings.newCustomView)
                     OutlinedTextField(
                         value = newViewName,
                         onValueChange = { newViewName = it },
-                        label = { Text("View name") },
+                        label = { Text(strings.viewNameLabel) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
 
                     if (availableTags.isNotEmpty()) {
                         Text(
-                            text = "Filter by tags",
+                            text = strings.filterByTags,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -173,7 +179,7 @@ fun ViewSwitcherDialog(
                     OutlinedTextField(
                         value = newTagsInput,
                         onValueChange = { newTagsInput = it },
-                        label = { Text("Tags (comma-separated)") },
+                        label = { Text(strings.tagsCommaSeparated) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -186,7 +192,7 @@ fun ViewSwitcherDialog(
                             FilterChip(
                                 selected = newViewCompletionMode == mode,
                                 onClick = { newViewCompletionMode = mode },
-                                label = { Text(mode.label) }
+                                label = { Text(strings.viewCompletionModeLabel(mode)) }
                             )
                         }
                     }
@@ -196,7 +202,7 @@ fun ViewSwitcherDialog(
                         horizontalArrangement = Arrangement.End
                     ) {
                         TextButton(onClick = { showCreateForm = false }) {
-                            Text("Cancel")
+                            Text(strings.cancel)
                         }
                         TextButton(
                             enabled = newViewName.isNotBlank(),
@@ -218,7 +224,7 @@ fun ViewSwitcherDialog(
                                 showCreateForm = false
                             }
                         ) {
-                            Text("Create")
+                            Text(strings.create)
                         }
                     }
                 }
@@ -226,7 +232,7 @@ fun ViewSwitcherDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Close")
+                Text(strings.close)
             }
         }
     )
@@ -253,6 +259,7 @@ private fun ViewOptionRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically

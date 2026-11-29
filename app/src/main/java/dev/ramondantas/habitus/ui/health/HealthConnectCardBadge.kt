@@ -18,6 +18,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.ramondantas.habitus.domain.model.HealthMetricType
+import dev.ramondantas.habitus.ui.theme.EnStrings
+import dev.ramondantas.habitus.ui.theme.HabitusStrings
+import dev.ramondantas.habitus.ui.theme.LocalHabitusStrings
+import dev.ramondantas.habitus.ui.theme.healthMetricLabel
 
 enum class HealthSyncStatus {
     IDLE,
@@ -27,13 +31,17 @@ enum class HealthSyncStatus {
     ERROR
 }
 
-fun healthSyncStatusLabel(metricType: HealthMetricType, status: HealthSyncStatus): String =
+fun healthSyncStatusLabel(
+    metricType: HealthMetricType,
+    status: HealthSyncStatus,
+    strings: HabitusStrings = EnStrings
+): String =
     when (status) {
-        HealthSyncStatus.IDLE -> metricType.label
-        HealthSyncStatus.SYNCING -> "Syncing ${metricType.label}…"
-        HealthSyncStatus.UNAVAILABLE -> "Health Connect unavailable"
-        HealthSyncStatus.PERMISSION_REQUIRED -> "Grant Health access"
-        HealthSyncStatus.ERROR -> "Sync failed"
+        HealthSyncStatus.IDLE -> strings.healthMetricLabel(metricType)
+        HealthSyncStatus.SYNCING -> "${strings.healthSyncingPrefix} ${strings.healthMetricLabel(metricType)}…"
+        HealthSyncStatus.UNAVAILABLE -> strings.healthUnavailable
+        HealthSyncStatus.PERMISSION_REQUIRED -> strings.healthPermissionRequired
+        HealthSyncStatus.ERROR -> strings.healthSyncFailed
     }
 
 @Composable
@@ -43,6 +51,7 @@ fun HealthConnectCardBadge(
     onSyncClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalHabitusStrings.current
     val isSyncing = status == HealthSyncStatus.SYNCING
     val isWarning = status == HealthSyncStatus.UNAVAILABLE ||
         status == HealthSyncStatus.PERMISSION_REQUIRED ||
@@ -71,7 +80,7 @@ fun HealthConnectCardBadge(
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
-                text = healthSyncStatusLabel(metricType, status),
+                text = healthSyncStatusLabel(metricType, status, strings),
                 style = MaterialTheme.typography.labelSmall
             )
             IconButton(
@@ -88,7 +97,7 @@ fun HealthConnectCardBadge(
                 } else {
                     Icon(
                         imageVector = Icons.Default.Refresh,
-                        contentDescription = "Sync ${metricType.label}",
+                        contentDescription = "${strings.healthSyncPrefix} ${strings.healthMetricLabel(metricType)}",
                         modifier = Modifier.size(16.dp)
                     )
                 }

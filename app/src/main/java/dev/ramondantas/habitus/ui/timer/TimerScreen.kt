@@ -59,6 +59,9 @@ import dev.ramondantas.habitus.domain.TimerEvent
 import dev.ramondantas.habitus.domain.TimerMode
 import dev.ramondantas.habitus.domain.TimerState
 import dev.ramondantas.habitus.domain.model.Habit
+import dev.ramondantas.habitus.ui.theme.LocalHabitusStrings
+import dev.ramondantas.habitus.ui.theme.timerEventLabel
+import dev.ramondantas.habitus.ui.theme.timerModeLabel
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -73,6 +76,7 @@ fun TimerScreen(
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalHabitusStrings.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val habits by viewModel.habits.collectAsStateWithLifecycle()
 
@@ -95,12 +99,12 @@ fun TimerScreen(
                 IconButton(onClick = onClose) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "Close"
+                        contentDescription = strings.close
                     )
                 }
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
-                    text = "Timer",
+                    text = strings.timerTitle,
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold
                 )
@@ -122,7 +126,7 @@ fun TimerScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Completion Notification",
+                    text = strings.completionNotification,
                     style = MaterialTheme.typography.bodyLarge
                 )
                 Switch(
@@ -177,7 +181,7 @@ fun TimerScreen(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = focusedHabit?.name ?: state.mode.label,
+                        text = focusedHabit?.name ?: strings.timerModeLabel(state.mode),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -199,7 +203,7 @@ fun TimerScreen(
             Spacer(modifier = Modifier.height(20.dp))
 
             Text(
-                text = "Session Events",
+                text = strings.sessionEvents,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -208,7 +212,7 @@ fun TimerScreen(
 
             if (state.events.isEmpty()) {
                 Text(
-                    text = "No events recorded yet.",
+                    text = strings.noEventsYet,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -233,6 +237,7 @@ private fun TimerModeTabs(
     enabled: Boolean,
     onSelectMode: (TimerMode) -> Unit
 ) {
+    val strings = LocalHabitusStrings.current
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceVariant,
@@ -259,7 +264,7 @@ private fun TimerModeTabs(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = mode.label,
+                            text = strings.timerModeLabel(mode),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                             color = if (isSelected) {
@@ -281,6 +286,7 @@ private fun FocusHabitDropdown(
     focusedHabit: Habit?,
     onSelectHabit: (String?) -> Unit
 ) {
+    val strings = LocalHabitusStrings.current
     var expanded by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxWidth()) {
@@ -305,7 +311,7 @@ private fun FocusHabitDropdown(
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(
-                        text = "Focus:",
+                        text = strings.focusLabel,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -320,7 +326,7 @@ private fun FocusHabitDropdown(
                         Spacer(modifier = Modifier.width(8.dp))
                     }
                     Text(
-                        text = focusedHabit?.name ?: "None",
+                        text = focusedHabit?.name ?: strings.none,
                         style = MaterialTheme.typography.bodyLarge,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -328,7 +334,7 @@ private fun FocusHabitDropdown(
                 }
                 Icon(
                     imageVector = Icons.Default.ArrowDropDown,
-                    contentDescription = "Select Focus Habit"
+                    contentDescription = strings.selectFocusHabit
                 )
             }
         }
@@ -338,7 +344,7 @@ private fun FocusHabitDropdown(
             onDismissRequest = { expanded = false }
         ) {
             DropdownMenuItem(
-                text = { Text("None") },
+                text = { Text(strings.none) },
                 onClick = {
                     onSelectHabit(null)
                     expanded = false
@@ -409,6 +415,7 @@ private fun TimerControlsRow(
     onResume: () -> Unit,
     onStop: () -> Unit
 ) {
+    val strings = LocalHabitusStrings.current
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)
@@ -418,31 +425,31 @@ private fun TimerControlsRow(
                 Button(onClick = onStart) {
                     Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Start")
+                    Text(strings.timerStart)
                 }
             }
             state.isRunning -> {
                 Button(onClick = onPause) {
                     Icon(imageVector = Icons.Default.Pause, contentDescription = null)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Pause")
+                    Text(strings.timerPause)
                 }
                 OutlinedButton(onClick = onStop) {
                     Icon(imageVector = Icons.Default.Stop, contentDescription = null)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Stop")
+                    Text(strings.timerStop)
                 }
             }
             state.isPaused -> {
                 Button(onClick = onResume) {
                     Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Resume")
+                    Text(strings.timerResume)
                 }
                 OutlinedButton(onClick = onStop) {
                     Icon(imageVector = Icons.Default.Stop, contentDescription = null)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Stop")
+                    Text(strings.timerStop)
                 }
             }
         }
@@ -451,6 +458,7 @@ private fun TimerControlsRow(
 
 @Composable
 private fun TimerEventRow(event: TimerEvent) {
+    val strings = LocalHabitusStrings.current
     val formattedTime = remember(event.timestampMillis) {
         Instant.ofEpochMilli(event.timestampMillis)
             .atZone(ZoneId.systemDefault())
@@ -466,7 +474,7 @@ private fun TimerEventRow(event: TimerEvent) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = event.type.label,
+            text = strings.timerEventLabel(event.type),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Medium
         )

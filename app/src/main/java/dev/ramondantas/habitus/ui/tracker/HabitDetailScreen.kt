@@ -1,6 +1,5 @@
 package dev.ramondantas.habitus.ui.tracker
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -60,12 +59,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
@@ -83,6 +79,7 @@ import dev.ramondantas.habitus.domain.model.HabitDayProgress
 import dev.ramondantas.habitus.domain.model.HabitEntry
 import dev.ramondantas.habitus.domain.model.HabitUnit
 import dev.ramondantas.habitus.domain.model.PeriodOverrideState
+import dev.ramondantas.habitus.ui.components.SegmentedProgressBorder
 import dev.ramondantas.habitus.ui.theme.LocalHabitusStrings
 import java.time.DayOfWeek
 import java.time.Instant
@@ -122,6 +119,7 @@ fun HabitDetailScreen(
     var showInsertDialog by remember { mutableStateOf(false) }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             Column(
                 modifier = Modifier
@@ -451,48 +449,24 @@ private fun TrackTab(
                 }
             }
 
+            val segments = (progress.targetAmount / habit.incrementStep.coerceAtLeast(1)).coerceIn(1, 12)
             Box(
                 modifier = Modifier
                     .size(144.dp)
                     .clip(RoundedCornerShape(22.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)),
+                    .background(MaterialTheme.colorScheme.surface),
                 contentAlignment = Alignment.Center
             ) {
-                val strokeColor = habitColor
-                val trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val strokePx = 4.dp.toPx()
-                    val radiusPx = 22.dp.toPx()
-                    val inset = strokePx / 2f
-                    val boxSize = Size(size.width - strokePx, size.height - strokePx)
-                    val topLeft = Offset(inset, inset)
-
-                    drawRoundRect(
-                        color = trackColor,
-                        topLeft = topLeft,
-                        size = boxSize,
-                        cornerRadius = CornerRadius(radiusPx, radiusPx),
-                        style = Stroke(
-                            width = strokePx,
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(28f, 12f), 0f)
-                        )
-                    )
-                    if (progress.fraction > 0f) {
-                        val perimeter = 2f * (boxSize.width + boxSize.height)
-                        val activeLen = perimeter * progress.fraction.coerceIn(0f, 1f)
-                        drawRoundRect(
-                            color = strokeColor,
-                            topLeft = topLeft,
-                            size = boxSize,
-                            cornerRadius = CornerRadius(radiusPx, radiusPx),
-                            style = Stroke(
-                                width = strokePx,
-                                cap = StrokeCap.Round,
-                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(activeLen, perimeter), 0f)
-                            )
-                        )
-                    }
-                }
+                SegmentedProgressBorder(
+                    fraction = progress.fraction,
+                    segments = segments,
+                    activeColor = habitColor,
+                    trackColor = MaterialTheme.colorScheme.outline,
+                    modifier = Modifier.fillMaxSize(),
+                    cornerRadius = 22.dp,
+                    strokeWidth = 4.dp,
+                    gapWidth = 8.dp
+                )
 
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -1251,9 +1225,8 @@ private fun HistoryTab(
                 val timeLabel = Instant.ofEpochMilli(entry.timestampMillis).atZone(zone).format(timeFormatter)
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surface
                 ) {
                     Row(
                         modifier = Modifier
