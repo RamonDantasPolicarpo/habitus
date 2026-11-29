@@ -27,14 +27,19 @@ Persistent handoff between sessions. Keep this file updated after major mileston
 - **Localization Scope:** Personal use — PT-BR primary (max PT-BR + EN), no complex in-app language-override machinery needed.
 - **Craft Anything:** Verified up to date by the user.
 
+- **Visual Identity & UI Direction (Defined via `/grill-me`):**
+  - **Palette:** Neutral graphite (Dark `#141416` bg / `#1E1E22` surface / `#26262B` surfaceVariant; Light `#F7F7F8` bg / `#FFFFFF` surface / `#ECECEF` surfaceVariant) with monochrome accent (white on dark, graphite on light) and explicit `surfaceContainer*` tokens so dialogs/navigation bars never inherit Material 3 pinkish/purple defaults.
+  - **Icons:** Custom cleanroom Compose `ImageVector` icon set (`HabitusIcons`) inspired by Icons8 *Tiny Bold* (thick ~2.2dp stroke, rounded caps and joins) for consistent navigation, header, and action icons.
+  - **Surfaces & Shapes:** Continuous surface (header and bottom bar integrated into background without heavy dividers), tonal card elevation instead of heavy borders, medium corners (`14–16dp` cards, `12dp` buttons) with generous padding.
+  - **Tracker Header:** Individual tonal squircle buttons (`38dp`, `12dp` radius, `surfaceVariant`) for View Menu, Reports, and Timer.
+  - **Progress Ring:** Reusable `PathMeasure`-based segmented rounded-square border (`N = target / step`, capped at 12 visual segments for large targets) shared between the habit card `+` button and `HabitDetailScreen` central counter.
+
 ## Open Decisions
 
-- **Visual Identity & UI Polish (Next: `/grill-me` before implementing):**
-  - Replace bluish dark/light theme with neutral gray tones.
-  - Proper segmented/ticked rounded-square progress ring (both on the habit card action button and on the `HabitDetailScreen` central counter box — replace simple `dashPathEffect` with real per-step segments).
-  - Complete PT-BR localization across all remaining screens/dialogs (Tasks, Journal, Schedule, Reports, Timer, HabitEditor, ViewSwitcher, Health Connect, etc. still have English strings).
-  - Audit and fix ripple clipping (`.clip(shape)` before `.clickable`) across all remaining clickable components (segmented buttons, chips, calendar cells, dialogs, bottom bar items, etc.).
-  - Review overall UI consistency and polish across all screens.
+- **UI Polish Implementation Scope (ready for user go-ahead):**
+  - Apply the new neutral theme, `HabitusIcons` (*Tiny Bold* style), tonal surfaces, header squircle buttons, and `PathMeasure` segmented rounded-square progress ring.
+  - Complete PT-BR/EN localization across all remaining screens and dialogs.
+  - Audit `.clip(shape)` before `.clickable` across all interactive components for clean ripple clipping and consistent spacing/proportions.
 - **Widgets (Post-MVP):** Jetpack Glance vs `RemoteViews` (evaluate flexibility vs simplicity after MVP).
 - **GitHub Remote & Release Keystore Secrets:** Needed when configuring CI/CD.
 
