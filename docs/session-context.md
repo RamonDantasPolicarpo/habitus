@@ -4,10 +4,12 @@ Persistent handoff between sessions. Keep this file updated after major mileston
 
 ## Current State
 
-- **Phase:** Session 1 of cleanroom reverse engineering complete (`com.studio.hellohabit` v3.6.2). Spec started at `.scratch/re-hellohabit/spec.md`. Ready for Session 2 (GitHub-style heatmap, calendar, and metrics).
+- **Phase:** Session 2 of cleanroom reverse engineering complete (Home layout, GitHub-style heatmap, and metrics in `.scratch/re-hellohabit/spec.md`). Ready for Session 3 (Timers, tasks, journal/notes, reminders, and quit/since).
 - **Implementation status:** Not started (awaiting explicit user confirmation before any code implementation).
 
 ## Decisions Made
+
+- **UI Direction:** Inspired by Hello Habit's simple layout, **not** an identical visual clone — improve color palette and visual polish.
 
 - **Repository & Project Layout:** Git initialized on `main`; Kotlin/Gradle Android project will live directly at the repo root (`settings.gradle.kts`, `app/`, `docs/`, `.scratch/`).
 - **Issue Tracker & Docs:** Local markdown under `.scratch/<feature>/` (`docs/agents/issue-tracker.md`); default triage labels (`docs/agents/triage-labels.md`); single-context domain docs (`GLOSSARY.md` + `docs/adr/`).

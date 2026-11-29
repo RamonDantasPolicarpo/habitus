@@ -50,6 +50,29 @@ Target: `com.studio.hellohabit` (v3.6.2, versionCode 581, minSdk 28, targetSdk 3
 #### Task (`TaskItemInfo`) — *to be detailed in Session 3*
 - `id`, `listId`, `title`, `colorValue`, `colorDarkModeValue`, `canComplete`, `occurrence` (supporting repeating tasks).
 
+---
+
+## Session 2 — Home Layout, GitHub-Style Heatmap & Metrics
+
+### UI Direction (User Preference)
+- Inspired by Hello Habit's clean, low-friction layout, **not** an identical visual clone: refine and improve the color palette while keeping zero learning curve.
+
+### 1. Home / Today Screen (`1_home_mobile.png`)
+- **Top bar:** Custom view/menu selector (left), Reports shortcut (next to menu), active view title (`Today`), Timer shortcut (right).
+- **Week strip:** 7-day horizontal selector (`Sun..Sat` / configurable `startDayOfWeek`), active day highlighted.
+- **Collapsible sections:**
+  - `To-Do List` (item count + collapse chevron): colored icon badge, title, due date/time, optional note/reminder/flag indicators, square completion checkbox.
+  - `Daily Habits` (count + circular progress ring on chevron): habit card with subtle background progress fill, colored name pill, streak badge (dimmed when pending, colored when active/complete), formatted progress (`6 / 8 cups`), and right action button with segmented/dashed progress ring (`+` increment, `↻` sync, or solid `✓` complete).
+- **Bottom Navigation (4 tabs):** Tracker (`✓`), Journal/Notes, Calendar/Schedule, Settings.
+
+### 2. Habit Reports & Heatmap (`2_reports_mobile.png`, `HabitReport*`)
+- **Timeframes:** `Week`, `Month`, `Year` segmented toggle + period navigator (`<`, `Today`, `>`).
+- **Per-habit report card:** Colored check icon + `"<Name> - <Goal summary>"` + overall completion percentage (`%`).
+- **GitHub-style heatmap grid (`HabitReportGridLayout`, `HabitReportDrawing`):**
+  - 7 rows (days of week, ordered by `startDayOfWeek`) × N columns.
+  - Rounded-square cells with intensity `level` (empty/muted when 0, stepped opacity/shade up to full habit color at 100% goal).
+  - Supports `skipped` and `failed` (`isHidden`) states, plus `periodCount` for multi-day/weekly/monthly goals.
+
 ## Next Sessions
 - **Session 2:** GitHub-style activity heatmap, calendar, and metrics (`HabitReportDrawing`, `HabitReportGridLayout`, `HabitReportHistory`, `HabitReportProgress`, onboarding screenshots).
 - **Session 3:** Timers, tasks, journal/notes, reminders, and quit/since mechanics.
