@@ -36,6 +36,11 @@ captures/
 # Reverse engineering splits
 .scratch/apk-splits/
 
+# Local AI agent skills (keep locally, do not pollute repo)
+.agents/
+.claude/
+skills-lock.json
+
 # JVM crash logs
 hs_err_pid*
 replay_pid*
