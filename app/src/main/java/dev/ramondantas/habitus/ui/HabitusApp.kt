@@ -1,6 +1,8 @@
 package dev.ramondantas.habitus.ui
 
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,6 +48,7 @@ import dev.ramondantas.habitus.data.repository.HabitRepository
 import dev.ramondantas.habitus.data.repository.JournalRepository
 import dev.ramondantas.habitus.data.repository.SettingsRepository
 import dev.ramondantas.habitus.data.repository.TaskRepository
+import dev.ramondantas.habitus.data.sync.DriveSyncManager
 import dev.ramondantas.habitus.domain.model.ThemePreference
 import dev.ramondantas.habitus.notifications.ReminderScheduler
 import dev.ramondantas.habitus.ui.journal.JournalScreen
@@ -83,9 +86,22 @@ fun HabitusApp(
     journalRepository: JournalRepository,
     settingsRepository: SettingsRepository,
     reminderScheduler: ReminderScheduler,
-    healthConnectManager: HealthConnectManager
+    healthConnectManager: HealthConnectManager,
+    driveSyncManager: DriveSyncManager
 ) {
     val settings by settingsRepository.settings.collectAsStateWithLifecycle()
+    val syncUiState by driveSyncManager.uiState.collectAsStateWithLifecycle()
+    val signInLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) {
+        driveSyncManager.refreshAccountState()
+    }
+
+    LaunchedEffect(Unit) {
+        if (driveSyncManager.connectedAccountEmail() != null) {
+            driveSyncManager.syncNow()
+        }
+    }
     val systemDark = isSystemInDarkTheme()
     val useDarkTheme = when (settings.theme) {
         ThemePreference.SYSTEM -> systemDark
@@ -217,6 +233,14 @@ fun HabitusApp(
                         onExportJson = {},
                         onImportJson = {},
                         statusMessage = settingsStatus,
+                        syncUiState = syncUiState,
+                        onConnectGoogle = {
+                            signInLauncher.launch(driveSyncManager.buildSignInClient().signInIntent)
+                        },
+                        onDisconnectGoogle = driveSyncManager::signOut,
+                        onSyncNow = {
+                            scope.launch { driveSyncManager.syncNow() }
+                        },
                         onExportUriSelected = { uri: Uri ->
                             scope.launch {
                                 settingsStatus = withContext(Dispatchers.IO) {

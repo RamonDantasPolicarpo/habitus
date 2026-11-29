@@ -4,10 +4,10 @@
 
 **Blocked by:** 04, 05, 08, 10
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] User can sign in with Google and connect/disconnect Drive sync in Settings
-- [ ] Sync stores and reads data in Drive `appDataFolder` without cluttering visible Drive folders
-- [ ] Merging two offline devices preserves all **HabitEntry** records, resolves **Habit**/Task edits by timestamp, and propagates `deletedAt` tombstones
-- [ ] Sync triggers automatically on app open, debounced local edits (when online), ~6h periodic `WorkManager` job, and manual "Sync now"
-- [ ] Unit tests verify deterministic two-device merge, LWW conflict resolution, and tombstone propagation
+- [x] User can sign in with Google and connect/disconnect Drive sync in Settings
+- [x] Sync stores and reads data in Drive `appDataFolder` without cluttering visible Drive folders
+- [x] Merging two offline devices preserves all **HabitEntry** records, resolves **Habit**/Task edits by timestamp, and propagates `deletedAt` tombstones
+- [x] Sync triggers automatically on app open, debounced local edits (when online), ~6h periodic `WorkManager` job, and manual "Sync now"
+- [x] Unit tests verify deterministic two-device merge, LWW conflict resolution, and tombstone propagation

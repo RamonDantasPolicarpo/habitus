@@ -20,7 +20,8 @@ class MainActivity : FragmentActivity() {
                 journalRepository = app.journalRepository,
                 settingsRepository = app.settingsRepository,
                 reminderScheduler = app.reminderScheduler,
-                healthConnectManager = app.healthConnectManager
+                healthConnectManager = app.healthConnectManager,
+                driveSyncManager = app.driveSyncManager
             )
         }
     }

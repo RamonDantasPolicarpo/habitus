@@ -44,9 +44,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import dev.ramondantas.habitus.data.sync.SyncUiState
 import dev.ramondantas.habitus.domain.model.AppSettings
 import dev.ramondantas.habitus.domain.model.ThemePreference
 import java.time.DayOfWeek
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -109,7 +113,11 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     onExportUriSelected: ((Uri) -> Unit)? = null,
     onImportUriSelected: ((Uri) -> Unit)? = null,
-    statusMessage: String? = null
+    statusMessage: String? = null,
+    syncUiState: SyncUiState = SyncUiState(),
+    onConnectGoogle: (() -> Unit)? = null,
+    onDisconnectGoogle: (() -> Unit)? = null,
+    onSyncNow: (() -> Unit)? = null
 ) {
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -231,6 +239,68 @@ fun SettingsScreen(
                         checked = settings.appLockEnabled,
                         onCheckedChange = onAppLockToggled
                     )
+                }
+            }
+
+            SettingsSectionCard(title = "Google Drive Sync") {
+                val email = syncUiState.accountEmail
+                if (email == null) {
+                    Text(
+                        text = "Sync habits, entries, tasks, and notes across devices via hidden Drive appDataFolder.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = { onConnectGoogle?.invoke() },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Connect Google Account")
+                    }
+                } else {
+                    Text(
+                        text = "Connected: $email",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium
+                    )
+                    val lastSyncedLabel = syncUiState.lastSyncedAtMillis?.let { millis ->
+                        val formatted = Instant.ofEpochMilli(millis)
+                            .atZone(ZoneId.systemDefault())
+                            .format(DateTimeFormatter.ofPattern("MMM d, HH:mm"))
+                        "Last synced: $formatted"
+                    } ?: "Not synced yet"
+                    Text(
+                        text = lastSyncedLabel,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    syncUiState.lastError?.let { error ->
+                        Text(
+                            text = error,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = { onSyncNow?.invoke() },
+                            enabled = !syncUiState.isSyncing,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(if (syncUiState.isSyncing) "Syncing..." else "Sync now")
+                        }
+                        OutlinedButton(
+                            onClick = { onDisconnectGoogle?.invoke() },
+                            enabled = !syncUiState.isSyncing,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Disconnect")
+                        }
+                    }
                 }
             }
 

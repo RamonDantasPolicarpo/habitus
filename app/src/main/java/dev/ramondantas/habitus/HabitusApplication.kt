@@ -9,6 +9,7 @@ import dev.ramondantas.habitus.data.repository.HabitRepository
 import dev.ramondantas.habitus.data.repository.JournalRepository
 import dev.ramondantas.habitus.data.repository.SettingsRepository
 import dev.ramondantas.habitus.data.repository.TaskRepository
+import dev.ramondantas.habitus.data.sync.DriveSyncManager
 import dev.ramondantas.habitus.notifications.ReminderScheduler
 
 class HabitusApplication : Application() {
@@ -55,5 +56,21 @@ class HabitusApplication : Application() {
 
     val healthConnectManager: HealthConnectManager by lazy {
         HealthConnectManager(context = applicationContext)
+    }
+
+    val driveSyncManager: DriveSyncManager by lazy {
+        DriveSyncManager(
+            context = applicationContext,
+            habitDao = database.habitDao(),
+            habitEntryDao = database.habitEntryDao(),
+            taskDao = database.taskDao(),
+            journalDao = database.journalDao(),
+            settingsRepository = settingsRepository
+        )
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        driveSyncManager.schedulePeriodicSync()
     }
 }
