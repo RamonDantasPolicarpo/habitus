@@ -137,6 +137,16 @@ class HabitRepository(
         }
     }
 
+    fun observeAllActiveEntries(): Flow<List<HabitEntry>> {
+        return habitEntryDao.observeAllActiveEntries().map { list ->
+            list.map { it.toDomain() }
+        }
+    }
+
+    suspend fun restoreEntry(entry: HabitEntry) {
+        habitEntryDao.upsert(entry.toEntity())
+    }
+
     fun observeEntriesForHabit(habitId: String): Flow<List<HabitEntry>> {
         return habitEntryDao.observeEntriesForHabit(habitId).map { list ->
             list.map { it.toDomain() }

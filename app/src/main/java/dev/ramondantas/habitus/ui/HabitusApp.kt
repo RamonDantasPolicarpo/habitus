@@ -1,6 +1,7 @@
 package dev.ramondantas.habitus.ui
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
@@ -127,9 +128,9 @@ fun HabitusApp(
         var isUnlocked by rememberSaveable { mutableStateOf(!settings.appLockEnabled) }
 
         LaunchedEffect(settings.appLockEnabled) {
-            if (!settings.appLockEnabled) {
+            if (!settings.appLockEnabled || !BiometricLockHelper.canAuthenticate(context)) {
                 isUnlocked = true
-            } else if (!isUnlocked && context is FragmentActivity && BiometricLockHelper.canAuthenticate(context)) {
+            } else if (!isUnlocked && context is FragmentActivity) {
                 BiometricLockHelper.authenticate(
                     activity = context,
                     onSuccess = { isUnlocked = true }
@@ -137,12 +138,12 @@ fun HabitusApp(
             }
         }
 
-        if (settings.appLockEnabled && !isUnlocked) {
+        if (settings.appLockEnabled && !isUnlocked && BiometricLockHelper.canAuthenticate(context)) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(HabitusIcons.Lock, contentDescription = strings.appLockTitle)
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text("Habitus is locked", style = MaterialTheme.typography.titleMedium)
+                    Text(strings.appLocked, style = MaterialTheme.typography.titleMedium)
                     Spacer(modifier = Modifier.height(12.dp))
                     Button(onClick = {
                         if (context is FragmentActivity) {
@@ -152,7 +153,7 @@ fun HabitusApp(
                             )
                         }
                     }) {
-                        Text("Unlock")
+                        Text(strings.unlockApp)
                     }
                 }
             }
@@ -172,10 +173,12 @@ fun HabitusApp(
             factory = TasksViewModel.Factory(taskRepository)
         )
         val reportsViewModel: ReportsViewModel = viewModel(
+            key = "reports_${settings.startDayOfWeek}",
             factory = ReportsViewModel.Factory(
                 habitDao = database.habitDao(),
                 habitEntryDao = database.habitEntryDao(),
-                overrideDao = database.habitPeriodOverrideDao()
+                overrideDao = database.habitPeriodOverrideDao(),
+                weekStart = settings.startDayOfWeek
             )
         )
         val timerViewModel: TimerViewModel = viewModel(
@@ -194,6 +197,7 @@ fun HabitusApp(
         )
 
         if (showReports) {
+            BackHandler { showReports = false }
             ReportsScreen(
                 viewModel = reportsViewModel,
                 onClose = { showReports = false }
@@ -202,6 +206,7 @@ fun HabitusApp(
         }
 
         if (showTimer) {
+            BackHandler { showTimer = false }
             TimerScreen(
                 viewModel = timerViewModel,
                 onClose = { showTimer = false }
@@ -255,11 +260,15 @@ fun HabitusApp(
                         viewModel = trackerViewModel,
                         tasksViewModel = tasksViewModel,
                         customViewRepository = customViewRepository,
+                        startDayOfWeek = settings.startDayOfWeek,
                         onOpenReports = { showReports = true },
                         onOpenTimer = { showTimer = true }
                     )
                     HabitusTab.Journal -> JournalScreen(viewModel = journalViewModel)
-                    HabitusTab.Schedule -> ScheduleScreen(viewModel = scheduleViewModel)
+                    HabitusTab.Schedule -> ScheduleScreen(
+                        viewModel = scheduleViewModel,
+                        startDayOfWeek = settings.startDayOfWeek
+                    )
                     HabitusTab.Settings -> SettingsScreen(
                         settings = settings,
                         onThemeSelected = settingsRepository::setTheme,
@@ -283,12 +292,13 @@ fun HabitusApp(
                                 settingsStatus = withContext(Dispatchers.IO) {
                                     runCatching {
                                         val habits = habitRepository.observeDayProgress().first().map { it.habit }
+                                        val entries = habitRepository.observeAllActiveEntries().first()
                                         val tasks = taskRepository.observeAllTasks().first()
                                         val notes = journalRepository.observeFilteredNotes().first()
                                         val json = JsonBackupSerializer.serialize(
                                             HabitusBackupPayload(
                                                 habits = habits,
-                                                entries = emptyList(),
+                                                entries = entries,
                                                 tasks = tasks,
                                                 notes = notes,
                                                 settings = settings
@@ -312,6 +322,7 @@ fun HabitusApp(
                                             ?: error("Unable to read file")
                                         val payload = JsonBackupSerializer.deserialize(json)
                                         payload.habits.forEach { habitRepository.saveHabit(it) }
+                                        payload.entries.forEach { habitRepository.restoreEntry(it) }
                                         payload.tasks.forEach { taskRepository.saveTask(it) }
                                         payload.notes.forEach { journalRepository.saveNote(it, logToLinkedHabit = false) }
                                         settingsRepository.setTheme(payload.settings.theme)

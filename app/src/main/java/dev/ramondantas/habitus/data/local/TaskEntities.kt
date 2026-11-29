@@ -57,4 +57,7 @@ interface TaskDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertCompletion(record: TaskCompletionRecordEntity)
+
+    @Query("DELETE FROM task_completions WHERE taskId = :taskId AND completedEpochDay = :completedEpochDay")
+    suspend fun deleteCompletionForDay(taskId: String, completedEpochDay: Long)
 }

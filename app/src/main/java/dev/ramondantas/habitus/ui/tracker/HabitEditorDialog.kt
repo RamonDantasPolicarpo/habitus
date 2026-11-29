@@ -58,9 +58,11 @@ import java.util.concurrent.TimeUnit
 fun HabitEditorDialog(
     initialHabit: Habit? = null,
     onDismiss: () -> Unit,
-    onSave: (Habit) -> Unit
+    onSave: (Habit) -> Unit,
+    onDelete: (() -> Unit)? = null
 ) {
     val strings = LocalHabitusStrings.current
+    var showDeleteConfirm by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf(initialHabit?.name.orEmpty()) }
     var trackingType by remember { mutableStateOf(initialHabit?.trackingType ?: TrackingType.COUNT) }
     var healthMetric by remember { mutableStateOf(initialHabit?.healthMetricType ?: HealthMetricType.STEPS) }
@@ -309,11 +311,41 @@ fun HabitEditorDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(strings.cancel)
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (initialHabit != null && onDelete != null) {
+                    TextButton(onClick = { showDeleteConfirm = true }) {
+                        Text(strings.delete, color = MaterialTheme.colorScheme.error)
+                    }
+                }
+                TextButton(onClick = onDismiss) {
+                    Text(strings.cancel)
+                }
             }
         }
     )
+
+    if (showDeleteConfirm && onDelete != null) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text(strings.confirmDeleteHabitTitle) },
+            text = { Text(strings.confirmDeleteHabitMessage) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteConfirm = false
+                        onDelete()
+                    }
+                ) {
+                    Text(strings.delete, color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) {
+                    Text(strings.cancel)
+                }
+            }
+        )
+    }
 }
 
 @Composable

@@ -42,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -298,6 +299,8 @@ fun SettingsScreen(
             }
 
             SettingsSectionCard(title = strings.securitySection) {
+                val context = LocalContext.current
+                val canAuthenticate = remember(context) { BiometricLockHelper.canAuthenticate(context) }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -309,14 +312,19 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.bodyLarge
                         )
                         Text(
-                            text = strings.appLockSubtitle,
+                            text = if (canAuthenticate) strings.appLockSubtitle else strings.biometricUnavailable,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Switch(
                         checked = settings.appLockEnabled,
-                        onCheckedChange = onAppLockToggled,
+                        enabled = canAuthenticate || settings.appLockEnabled,
+                        onCheckedChange = { enabled ->
+                            if (!enabled || canAuthenticate) {
+                                onAppLockToggled(enabled)
+                            }
+                        },
                         colors = SwitchDefaults.colors(
                             uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
                             uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -390,7 +398,7 @@ fun SettingsScreen(
 
             SettingsSectionCard(title = strings.backupSection) {
                 Text(
-                    text = "Export or restore all habits, entries, tasks, journal notes, and settings as JSON.",
+                    text = strings.backupSectionDesc,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

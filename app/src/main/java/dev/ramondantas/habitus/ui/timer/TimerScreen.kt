@@ -154,7 +154,7 @@ fun TimerScreen(
                         FilterChip(
                             selected = selectedMinutes == minutes,
                             onClick = { viewModel.setTargetMinutes(minutes) },
-                            label = { Text("${minutes}m") }
+                            label = { Text("$minutes ${strings.unitMinutePlural}") }
                         )
                     }
                 }

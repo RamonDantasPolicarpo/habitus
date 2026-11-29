@@ -71,15 +71,16 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.time.temporal.TemporalAdjusters
 
-private const val START_HOUR = 6
-private const val END_HOUR = 22
+private const val START_HOUR = 0
+private const val END_HOUR = 23
 private val HOUR_HEIGHT = 56.dp
 private val TIME_GUTTER_WIDTH = 52.dp
 
 @Composable
 fun ScheduleScreen(
     viewModel: ScheduleViewModel,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    startDayOfWeek: DayOfWeek = DayOfWeek.SUNDAY
 ) {
     val strings = LocalHabitusStrings.current
     val weekOffset by viewModel.weekOffset.collectAsStateWithLifecycle()
@@ -88,9 +89,9 @@ fun ScheduleScreen(
     val tasks by viewModel.tasks.collectAsStateWithLifecycle()
 
     val today = remember { LocalDate.now() }
-    val weekStart = remember(weekOffset, today) {
+    val weekStart = remember(weekOffset, today, startDayOfWeek) {
         today.plusWeeks(weekOffset.toLong())
-            .with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY))
+            .with(TemporalAdjusters.previousOrSame(startDayOfWeek))
     }
     val weekDates = remember(weekStart) { (0L..6L).map { weekStart.plusDays(it) } }
     val blocksByDay = remember(schedules, weekStart) {

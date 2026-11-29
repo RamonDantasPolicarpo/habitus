@@ -37,6 +37,12 @@ class TaskRepositoryTest {
         override suspend fun insertCompletion(record: TaskCompletionRecordEntity) {
             completions.value = completions.value + record
         }
+
+        override suspend fun deleteCompletionForDay(taskId: String, completedEpochDay: Long) {
+            completions.value = completions.value.filterNot {
+                it.taskId == taskId && it.completedEpochDay == completedEpochDay
+            }
+        }
     }
 
     @Test
@@ -115,11 +121,13 @@ class TaskRepositoryTest {
         assertEquals(dailyTask.id, completions.single().taskId)
         assertEquals(day1.toEpochDay(), completions.single().completedEpochDay)
 
-        // Task advanced to next occurrence and ready for next day
+        // Task advanced to next occurrence while remaining visible & completed on day1
         val updated = repository.observeAllTasks().first().single()
         assertFalse(updated.isCompleted)
         assertEquals(day2.toEpochDay(), updated.dueEpochDay)
-        assertTrue(repository.observeTasksForDay(day1).first().isEmpty())
+        val day1Tasks = repository.observeTasksForDay(day1).first()
+        assertEquals(1, day1Tasks.size)
+        assertTrue(day1Tasks.single().isCompleted)
         assertEquals(1, repository.observeTasksForDay(day2).first().size)
 
         // Complete second occurrence and verify history accumulates

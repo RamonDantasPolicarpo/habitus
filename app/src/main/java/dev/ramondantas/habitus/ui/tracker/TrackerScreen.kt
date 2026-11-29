@@ -1,5 +1,6 @@
 package dev.ramondantas.habitus.ui.tracker
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -52,6 +53,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -76,6 +78,7 @@ import dev.ramondantas.habitus.ui.theme.LocalHabitusHapticEnabled
 import dev.ramondantas.habitus.ui.theme.LocalHabitusStrings
 import dev.ramondantas.habitus.ui.theme.builtInViewLabel
 import dev.ramondantas.habitus.ui.theme.formatUnit
+import dev.ramondantas.habitus.ui.theme.performSubtleLogFeedback
 import dev.ramondantas.habitus.ui.views.ViewSwitcherDialog
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
@@ -92,7 +95,8 @@ fun TrackerScreen(
     customViewRepository: CustomViewRepository,
     onOpenReports: () -> Unit,
     onOpenTimer: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    startDayOfWeek: DayOfWeek = DayOfWeek.SUNDAY
 ) {
     val selectedDate by viewModel.selectedDate.collectAsStateWithLifecycle()
     val habits by viewModel.habits.collectAsStateWithLifecycle()
@@ -114,6 +118,17 @@ fun TrackerScreen(
     var activeCompletionMode by remember { mutableStateOf(ViewCompletionMode.ORDERED) }
     var showCreateTaskDialog by remember { mutableStateOf(false) }
     var editingTask by remember { mutableStateOf<TaskItem?>(null) }
+    var appliedDefaultView by remember { mutableStateOf(false) }
+
+    LaunchedEffect(customViews) {
+        if (!appliedDefaultView && customViews.isNotEmpty()) {
+            appliedDefaultView = true
+            customViews.firstOrNull { it.isDefault }?.let { def ->
+                activeCustomView = def
+                activeCompletionMode = def.completionMode
+            }
+        }
+    }
 
     val showAllTasks = activeCustomView == null && activeBuiltInView == BuiltInView.ALL_TASKS
     val showAllHabitsOnly = activeCustomView == null && activeBuiltInView == BuiltInView.ALL_HABITS
@@ -152,12 +167,14 @@ fun TrackerScreen(
         habits.find { it.habit.id == id }
     }
     if (selectedHabitProgress != null) {
+        BackHandler { selectedHabitId = null }
         val habitEntries by viewModel.observeEntriesForHabit(selectedHabitProgress.habit.id)
             .collectAsStateWithLifecycle(initialValue = emptyList())
         HabitDetailScreen(
             progress = selectedHabitProgress,
             selectedDate = selectedDate,
             entries = habitEntries,
+            startDayOfWeek = startDayOfWeek,
             onSelectDate = viewModel::selectDate,
             onBack = { selectedHabitId = null },
             onIncrement = { viewModel.incrementHabit(selectedHabitProgress.habit) },
@@ -293,7 +310,8 @@ fun TrackerScreen(
                 WeekStrip(
                     selectedDate = selectedDate,
                     today = today,
-                    onSelectDate = viewModel::selectDate
+                    onSelectDate = viewModel::selectDate,
+                    weekStart = startDayOfWeek
                 )
                 Spacer(modifier = Modifier.height(12.dp))
             }
@@ -445,6 +463,10 @@ fun TrackerScreen(
             onSave = { updated ->
                 viewModel.saveHabit(updated)
                 editorHabit = null
+            },
+            onDelete = {
+                viewModel.deleteHabit(editing)
+                editorHabit = null
             }
         )
     }
@@ -559,7 +581,7 @@ private fun HabitCard(
     onClick: () -> Unit
 ) {
     val strings = LocalHabitusStrings.current
-    val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
     val hapticEnabled = LocalHabitusHapticEnabled.current
     val habitColor = Color(item.habit.colorArgb)
     val pillTextColor = if (habitColor.luminance() > 0.5f) Color(0xFF0F172A) else Color.White
@@ -644,9 +666,7 @@ private fun HabitCard(
                         accentColor = habitColor,
                         iconTint = pillTextColor,
                         onClick = {
-                            if (hapticEnabled) {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            }
+                            performSubtleLogFeedback(context, hapticEnabled)
                             onIncrement()
                         }
                     )

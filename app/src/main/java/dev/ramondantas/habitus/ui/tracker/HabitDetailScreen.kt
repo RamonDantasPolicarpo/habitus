@@ -69,8 +69,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -88,6 +87,7 @@ import dev.ramondantas.habitus.domain.model.PeriodOverrideState
 import dev.ramondantas.habitus.ui.components.SegmentedProgressBorder
 import dev.ramondantas.habitus.ui.theme.LocalHabitusHapticEnabled
 import dev.ramondantas.habitus.ui.theme.LocalHabitusStrings
+import dev.ramondantas.habitus.ui.theme.performSubtleLogFeedback
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -105,6 +105,7 @@ fun HabitDetailScreen(
     progress: HabitDayProgress,
     selectedDate: LocalDate,
     entries: List<HabitEntry>,
+    startDayOfWeek: DayOfWeek = DayOfWeek.SUNDAY,
     onSelectDate: (LocalDate) -> Unit,
     onBack: () -> Unit,
     onIncrement: () -> Unit,
@@ -126,7 +127,7 @@ fun HabitDetailScreen(
     var editingEntry by remember { mutableStateOf<HabitEntry?>(null) }
     var showInsertDialog by remember { mutableStateOf(false) }
     var showDeleteHabitConfirm by remember { mutableStateOf(false) }
-    val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
     val hapticEnabled = LocalHabitusHapticEnabled.current
 
     Scaffold(
@@ -276,6 +277,7 @@ fun HabitDetailScreen(
                     progress = progress,
                     selectedDate = selectedDate,
                     entries = entries,
+                    startDayOfWeek = startDayOfWeek,
                     habitColor = habitColor,
                     onHabitColor = onHabitColor,
                     onSelectDate = onSelectDate,
@@ -289,6 +291,7 @@ fun HabitDetailScreen(
                 1 -> StatsTab(
                     progress = progress,
                     entries = entries,
+                    startDayOfWeek = startDayOfWeek,
                     habitColor = habitColor
                 )
                 2 -> HistoryTab(
@@ -311,9 +314,7 @@ fun HabitDetailScreen(
             unitLabel = unitText,
             onDismiss = { showInsertDialog = false },
             onConfirm = { amount ->
-                if (hapticEnabled) {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                }
+                performSubtleLogFeedback(context, hapticEnabled)
                 onInsertAmount(amount)
                 showInsertDialog = false
             }
@@ -360,6 +361,7 @@ private fun TrackTab(
     progress: HabitDayProgress,
     selectedDate: LocalDate,
     entries: List<HabitEntry>,
+    startDayOfWeek: DayOfWeek,
     habitColor: Color,
     onHabitColor: Color,
     onSelectDate: (LocalDate) -> Unit,
@@ -372,7 +374,7 @@ private fun TrackTab(
 ) {
     val strings = LocalHabitusStrings.current
     val habit = progress.habit
-    val locale = Locale.getDefault()
+    val locale = strings.locale
     val monthGridDate = YearMonth.from(selectedDate)
     val dayEntries = remember(entries, selectedDate) {
         entries.filter { it.epochDay == selectedDate.toEpochDay() && !it.isReset }
@@ -397,7 +399,8 @@ private fun TrackTab(
             amountsByDay = amountsByDay,
             habitColor = habitColor,
             onHabitColor = onHabitColor,
-            onSelectDate = onSelectDate
+            onSelectDate = onSelectDate,
+            weekStart = startDayOfWeek
         )
 
         // Date + streak bar
@@ -535,16 +538,14 @@ private fun TrackTab(
                 }
             }
 
-            val haptic = LocalHapticFeedback.current
+            val context = LocalContext.current
             val hapticEnabled = LocalHabitusHapticEnabled.current
             Surface(
                 modifier = Modifier
                     .size(52.dp)
                     .clip(CircleShape)
                     .clickable(onClick = {
-                        if (hapticEnabled) {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        }
+                        performSubtleLogFeedback(context, hapticEnabled)
                         onIncrement()
                     }),
                 shape = CircleShape,
@@ -726,9 +727,9 @@ private fun MonthCalendarGrid(
     habitColor: Color,
     onHabitColor: Color,
     onSelectDate: (LocalDate) -> Unit,
-    weekStart: DayOfWeek = DayOfWeek.MONDAY
+    weekStart: DayOfWeek = DayOfWeek.SUNDAY
 ) {
-    val locale = Locale.getDefault()
+    val locale = LocalHabitusStrings.current.locale
     val firstOfMonth = yearMonth.atDay(1)
     val gridStart = firstOfMonth.with(TemporalAdjusters.previousOrSame(weekStart))
     val lastOfMonth = yearMonth.atEndOfMonth()
@@ -825,22 +826,24 @@ private fun SmallSquareButton(
 private fun StatsTab(
     progress: HabitDayProgress,
     entries: List<HabitEntry>,
+    startDayOfWeek: DayOfWeek,
     habitColor: Color
 ) {
     val strings = LocalHabitusStrings.current
     val habit = progress.habit
-    val locale = Locale.getDefault()
+    val locale = strings.locale
 
     var timeframe by remember { mutableStateOf(StatsTimeframe.MONTH) }
     var anchorDate by remember { mutableStateOf(LocalDate.now()) }
     var averagePeriod by remember { mutableStateOf(AveragePeriod.WEEK) }
 
-    val summary = remember(habit, entries, timeframe, anchorDate) {
+    val summary = remember(habit, entries, timeframe, anchorDate, startDayOfWeek) {
         HabitStatsCalculator.compute(
             habit = habit,
             entries = entries,
             timeframe = timeframe,
-            anchorDate = anchorDate
+            anchorDate = anchorDate,
+            weekStart = startDayOfWeek
         )
     }
 
@@ -857,7 +860,7 @@ private fun StatsTab(
         StatsTimeframe.YEAR -> anchorDate.year.toString()
         StatsTimeframe.MONTH -> anchorDate.format(DateTimeFormatter.ofPattern("MMMM yyyy", locale))
         StatsTimeframe.WEEK -> {
-            val start = anchorDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY))
+            val start = anchorDate.with(TemporalAdjusters.previousOrSame(startDayOfWeek))
             val end = start.plusDays(6)
             "${start.format(DateTimeFormatter.ofPattern("d MMM", locale))} - ${end.format(DateTimeFormatter.ofPattern("d MMM", locale))}"
         }

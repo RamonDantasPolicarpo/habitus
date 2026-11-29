@@ -7,6 +7,7 @@ import dev.ramondantas.habitus.domain.model.TaskItem
 import dev.ramondantas.habitus.domain.model.TaskOccurrence
 import dev.ramondantas.habitus.domain.model.TaskRepeatType
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.time.Instant
@@ -18,11 +19,32 @@ class TaskRepository(
     private val taskDao: TaskDao
 ) {
     fun observeTasksForDay(date: LocalDate): Flow<List<TaskItem>> {
-        return taskDao.observeActiveTasks().map { entities ->
+        val targetEpochDay = date.toEpochDay()
+        return combine(
+            taskDao.observeActiveTasks(),
+            taskDao.observeCompletions()
+        ) { entities, completions ->
+            val completedTaskIdsForDay = completions
+                .asSequence()
+                .filter { it.completedEpochDay == targetEpochDay }
+                .map { it.taskId }
+                .toSet()
+
             entities
                 .filter { it.deletedAtMillis == null }
                 .map { it.toDomain() }
-                .filter { isVisibleOnDay(it, date) }
+                .mapNotNull { task ->
+                    if (task.repeatType == TaskRepeatType.NONE) {
+                        if (isVisibleOnDay(task, date)) task else null
+                    } else {
+                        val completedOnDay = task.id in completedTaskIdsForDay
+                        val due = task.dueEpochDay
+                        val visible = completedOnDay || due == null || due <= targetEpochDay
+                        if (!visible) null
+                        else if (completedOnDay) task.copy(isCompleted = true)
+                        else task
+                    }
+                }
         }
     }
 
@@ -80,26 +102,44 @@ class TaskRepository(
                         completedAtMillis = now
                     )
                 )
+            } else {
+                taskDao.deleteCompletionForDay(task.id, date.toEpochDay())
             }
         } else {
-            taskDao.insertCompletion(
-                TaskCompletionRecordEntity(
-                    id = UUID.randomUUID().toString(),
-                    taskId = task.id,
-                    completedEpochDay = date.toEpochDay(),
-                    completedAtMillis = now
+            val targetEpochDay = date.toEpochDay()
+            val alreadyCompletedToday = task.isCompleted || taskDao.observeCompletions().first().any {
+                it.taskId == task.id && it.completedEpochDay == targetEpochDay
+            }
+            if (alreadyCompletedToday) {
+                taskDao.deleteCompletionForDay(task.id, targetEpochDay)
+                taskDao.upsertTask(
+                    task.copy(
+                        dueEpochDay = targetEpochDay,
+                        isCompleted = false,
+                        completedAtMillis = null,
+                        updatedAtMillis = now
+                    ).toEntity()
                 )
-            )
-            val baseDate = task.dueEpochDay?.let(LocalDate::ofEpochDay) ?: date
-            val nextDue = task.repeatType.nextOccurrence(baseDate) ?: date
-            taskDao.upsertTask(
-                task.copy(
-                    dueEpochDay = nextDue.toEpochDay(),
-                    isCompleted = false,
-                    completedAtMillis = now,
-                    updatedAtMillis = now
-                ).toEntity()
-            )
+            } else {
+                taskDao.insertCompletion(
+                    TaskCompletionRecordEntity(
+                        id = UUID.randomUUID().toString(),
+                        taskId = task.id,
+                        completedEpochDay = targetEpochDay,
+                        completedAtMillis = now
+                    )
+                )
+                val baseDate = task.dueEpochDay?.let(LocalDate::ofEpochDay) ?: date
+                val nextDue = task.repeatType.nextOccurrence(baseDate) ?: date
+                taskDao.upsertTask(
+                    task.copy(
+                        dueEpochDay = nextDue.toEpochDay(),
+                        isCompleted = false,
+                        completedAtMillis = now,
+                        updatedAtMillis = now
+                    ).toEntity()
+                )
+            }
         }
     }
 

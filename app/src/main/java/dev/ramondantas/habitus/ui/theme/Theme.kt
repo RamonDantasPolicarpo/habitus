@@ -1,5 +1,10 @@
 package dev.ramondantas.habitus.ui.theme
 
+import android.content.Context
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -9,6 +14,20 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 val LocalHabitusHapticEnabled = staticCompositionLocalOf { true }
+
+@Suppress("DEPRECATION")
+fun performSubtleLogFeedback(context: Context, enabled: Boolean) {
+    if (!enabled) return
+    runCatching {
+        val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            context.getSystemService(VibratorManager::class.java)?.defaultVibrator
+        } else {
+            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        } ?: return
+        if (!vibrator.hasVibrator()) return
+        vibrator.vibrate(VibrationEffect.createOneShot(22L, VibrationEffect.DEFAULT_AMPLITUDE))
+    }
+}
 
 val HabitusHabitPalette: List<Long> = listOf(
     0xFF38BDF8, // Sky Blue
