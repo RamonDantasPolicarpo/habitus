@@ -4,7 +4,7 @@ Persistent handoff between sessions. Keep this file updated after major mileston
 
 ## Current State
 
-- **Phase:** Architectural alignment complete. Ready to start cleanroom reverse engineering of `hellohabit.apk` via Craft Anything (Session 1).
+- **Phase:** Session 1 of cleanroom reverse engineering complete (`com.studio.hellohabit` v3.6.2). Spec started at `.scratch/re-hellohabit/spec.md`. Ready for Session 2 (GitHub-style heatmap, calendar, and metrics).
 - **Implementation status:** Not started (awaiting explicit user confirmation before any code implementation).
 
 ## Decisions Made
