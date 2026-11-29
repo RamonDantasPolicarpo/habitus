@@ -6,6 +6,7 @@
 
 # Package / Android binaries & signing
 *.jar
+!gradle/wrapper/gradle-wrapper.jar
 *.war
 *.nar
 *.ear
