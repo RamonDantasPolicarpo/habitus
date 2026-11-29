@@ -4,23 +4,30 @@ Persistent handoff between sessions. Keep this file updated after major mileston
 
 ## Current State
 
-- **Phase:** Initial repository and agent configuration complete. Ready to start cleanroom reverse engineering of `hellohabit.apk` via Craft Anything when requested.
+- **Phase:** Architectural alignment complete. Ready to start cleanroom reverse engineering of `hellohabit.apk` via Craft Anything (Session 1).
 - **Implementation status:** Not started (awaiting explicit user confirmation before any code implementation).
 
 ## Decisions Made
 
-- **Repository:** Git initialized on `main` (`ab08183`).
-- **Issue Tracker:** Local markdown under `.scratch/<feature>/` (`docs/agents/issue-tracker.md`).
-- **Triage Labels:** Default roles (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`) in `docs/agents/triage-labels.md`.
-- **Domain Docs:** Single-context layout (`GLOSSARY.md` + `docs/adr/` at root) in `docs/agents/domain.md`.
+- **Repository & Project Layout:** Git initialized on `main`; Kotlin/Gradle Android project will live directly at the repo root (`settings.gradle.kts`, `app/`, `docs/`, `.scratch/`).
+- **Issue Tracker & Docs:** Local markdown under `.scratch/<feature>/` (`docs/agents/issue-tracker.md`); default triage labels (`docs/agents/triage-labels.md`); single-context domain docs (`GLOSSARY.md` + `docs/adr/`).
 - **Instructions:** `AGENTS.md` is the source of truth; `CLAUDE.md` references `AGENTS.md`.
+- **Reverse Engineering Workflow:** Thematic cleanroom sessions on `hellohabit.apk` using Craft Anything:
+  1. Overview, navigation, and Habit/HabitEntry model
+  2. GitHub-style activity heatmap, calendar, and metrics
+  3. Timers, goals, notes, and reminders
+  4. Settings, export/backup, and remaining features
+  Consolidated into `.scratch/re-hellohabit/spec.md` before creating the Android project.
+- **Google Drive Sync (ADR-0001):** Hidden `appDataFolder`, automatic sync on app open and local changes (debounced when online) + periodic `WorkManager` (~6h) + manual "Sync now" trigger; additive UUID+timestamp merge for `HabitEntry`, LWW for `Habit` fields, and `deletedAt` tombstones for deletions.
+- **Release Automation:** GitHub Actions workflow triggered by `v*` tags and `workflow_dispatch` to build, sign (via GitHub Secrets keystore), and publish a GitHub Release with the `.apk` attached.
+- **Scope Boundary:** MVP = full Hello Habit feature parity (no paywall) + offline-first + Google Drive sync. Post-MVP = Home-screen widgets (e.g., configurable per-habit activity heatmap) and new custom features.
 - **Craft Anything:** Verified up to date by the user.
 
 ## Open Decisions
 
-- **Widgets:** Jetpack Glance vs `RemoteViews` (evaluate flexibility vs simplicity before implementation).
-- **Google Drive Sync:** Exact format/sync strategy (e.g., AppData folder vs user-visible Drive file, conflict resolution).
-- **App Architecture:** Package/module structure, local DB (Room/SQLite), and scheduling/notifications design.
+- **Widgets (Post-MVP):** Jetpack Glance vs `RemoteViews` (evaluate flexibility vs simplicity after MVP).
+- **Android `applicationId` & Package Name:** To be chosen before Android project scaffolding and Google Cloud OAuth setup.
+- **GitHub Remote & Release Keystore Secrets:** Needed when configuring CI/CD.
 
 ## Available Assets & Tools
 
