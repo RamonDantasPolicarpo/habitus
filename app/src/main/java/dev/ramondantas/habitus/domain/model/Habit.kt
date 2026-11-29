@@ -70,6 +70,7 @@ data class Habit(
     val unit: HabitUnit = HabitUnit.TIME,
     val customUnitLabel: String = "",
     val repeatSchedule: RepeatSchedule = RepeatSchedule(),
+    val tags: Set<String> = emptySet(),
     val milestoneMillis: Long? = null,
     val lastResetAtMillis: Long? = null,
     val createdAtMillis: Long = System.currentTimeMillis(),

@@ -66,6 +66,7 @@ fun HabitEditorDialog(
     var selectedUnit by remember { mutableStateOf(initialHabit?.unit ?: HabitUnit.TIME) }
     var customUnit by remember { mutableStateOf(initialHabit?.customUnitLabel.orEmpty()) }
     var selectedDays by remember { mutableStateOf(initialHabit?.repeatSchedule?.daysOfWeek ?: emptySet()) }
+    var tagsInput by remember { mutableStateOf(initialHabit?.tags?.joinToString(", ").orEmpty()) }
     var selectedColor by remember { mutableLongStateOf(initialHabit?.colorArgb ?: HabitusHabitPalette.first()) }
 
     val targetValue = targetText.toIntOrNull()?.coerceAtLeast(1) ?: 1
@@ -212,6 +213,15 @@ fun HabitEditorDialog(
                 }
                 } // end COUNT options
 
+                SectionLabel("Tags (optional, comma-separated)")
+                OutlinedTextField(
+                    value = tagsInput,
+                    onValueChange = { tagsInput = it },
+                    label = { Text("e.g. morning, health") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
                 SectionLabel("Color")
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -256,7 +266,8 @@ fun HabitEditorDialog(
                         milestoneMillis = milestoneMillis,
                         repeatSchedule = RepeatSchedule(
                             daysOfWeek = if (selectedPeriod == DurationPeriod.DAILY) selectedDays else emptySet()
-                        )
+                        ),
+                        tags = tagsInput.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
                     )
                     onSave(habit)
                 },

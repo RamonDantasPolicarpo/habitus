@@ -4,9 +4,9 @@
 
 **Blocked by:** 02, 05
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] User can switch between `Today View`, `All Habits`, `All Tasks`, and custom views from the top-left menu
-- [ ] User can create, reorder, and set a default custom view filtered by tags or item selection
-- [ ] Each view respects its configured completion mode (`ordered`, `bottom`, or `hidden`) and custom item order
-- [ ] Unit tests verify view filtering, sorting, and completion mode transformations
+- [x] User can switch between `Today View`, `All Habits`, `All Tasks`, and custom views from the top-left menu
+- [x] User can create, reorder, and set a default custom view filtered by tags or item selection
+- [x] Each view respects its configured completion mode (`ordered`, `bottom`, or `hidden`) and custom item order
+- [x] Unit tests verify view filtering, sorting, and completion mode transformations

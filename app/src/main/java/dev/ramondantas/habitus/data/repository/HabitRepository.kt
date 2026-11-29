@@ -132,6 +132,11 @@ private fun HabitEntity.toDomain(): Habit {
         .split(",")
         .mapNotNull { token -> token.trim().takeIf { it.isNotEmpty() }?.let { DayOfWeek.valueOf(it) } }
         .toSet()
+    val tags = tagsCsv
+        .split(",")
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .toSet()
     return Habit(
         id = id,
         name = name,
@@ -144,6 +149,7 @@ private fun HabitEntity.toDomain(): Habit {
         unit = HabitUnit.valueOf(unit),
         customUnitLabel = customUnitLabel,
         repeatSchedule = RepeatSchedule(daysOfWeek = days, timesPerPeriod = timesPerPeriod),
+        tags = tags,
         milestoneMillis = milestoneMillis,
         lastResetAtMillis = lastResetAtMillis,
         createdAtMillis = createdAtMillis,
@@ -165,6 +171,7 @@ private fun Habit.toEntity(): HabitEntity = HabitEntity(
     customUnitLabel = customUnitLabel,
     repeatDaysCsv = repeatSchedule.daysOfWeek.joinToString(",") { it.name },
     timesPerPeriod = repeatSchedule.timesPerPeriod,
+    tagsCsv = tags.joinToString(","),
     milestoneMillis = milestoneMillis,
     lastResetAtMillis = lastResetAtMillis,
     createdAtMillis = createdAtMillis,
