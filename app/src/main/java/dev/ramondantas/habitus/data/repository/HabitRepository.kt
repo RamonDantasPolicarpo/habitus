@@ -4,76 +4,146 @@ import dev.ramondantas.habitus.data.local.HabitDao
 import dev.ramondantas.habitus.data.local.HabitEntity
 import dev.ramondantas.habitus.data.local.HabitEntryDao
 import dev.ramondantas.habitus.data.local.HabitEntryEntity
+import dev.ramondantas.habitus.data.local.HabitPeriodOverrideDao
+import dev.ramondantas.habitus.data.local.HabitPeriodOverrideEntity
+import dev.ramondantas.habitus.domain.HabitProgressCalculator
+import dev.ramondantas.habitus.domain.model.DurationPeriod
+import dev.ramondantas.habitus.domain.model.GoalType
 import dev.ramondantas.habitus.domain.model.Habit
 import dev.ramondantas.habitus.domain.model.HabitDayProgress
 import dev.ramondantas.habitus.domain.model.HabitEntry
+import dev.ramondantas.habitus.domain.model.HabitUnit
+import dev.ramondantas.habitus.domain.model.PeriodOverrideState
+import dev.ramondantas.habitus.domain.model.RepeatSchedule
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import java.time.DayOfWeek
 import java.time.LocalDate
 
 class HabitRepository(
     private val habitDao: HabitDao,
-    private val habitEntryDao: HabitEntryDao
+    private val habitEntryDao: HabitEntryDao,
+    private val overrideDao: HabitPeriodOverrideDao
 ) {
-    fun observeDayProgress(epochDay: Long = LocalDate.now().toEpochDay()): Flow<List<HabitDayProgress>> {
+    fun observeDayProgress(
+        selectedDate: LocalDate = LocalDate.now(),
+        weekStart: DayOfWeek = DayOfWeek.SUNDAY
+    ): Flow<List<HabitDayProgress>> {
         return combine(
             habitDao.observeActiveHabits(),
-            habitEntryDao.observeEntriesForDay(epochDay)
-        ) { habits, entries ->
-            val totalsByHabit = entries
-                .groupBy { it.habitId }
-                .mapValues { (_, list) -> list.sumOf { it.amount } }
-            habits.map { entity ->
+            habitEntryDao.observeAllActiveEntries(),
+            overrideDao.observeAll()
+        ) { habitEntities, entryEntities, overrideEntities ->
+            val entriesByHabit = entryEntities.map { it.toDomain() }.groupBy { it.habitId }
+            val overridesByHabit = overrideEntities.groupBy { it.habitId }
+                .mapValues { (_, list) ->
+                    list.associate { it.periodKey to PeriodOverrideState.valueOf(it.state) }
+                }
+
+            habitEntities.map { entity ->
                 val habit = entity.toDomain()
-                HabitDayProgress(
+                HabitProgressCalculator.computeDayProgress(
                     habit = habit,
-                    loggedAmount = totalsByHabit[habit.id] ?: 0
+                    selectedDate = selectedDate,
+                    entries = entriesByHabit[habit.id].orEmpty(),
+                    overridesByPeriodKey = overridesByHabit[habit.id].orEmpty(),
+                    weekStart = weekStart
                 )
             }
         }
     }
 
-    suspend fun createHabit(name: String, colorArgb: Long, dailyTarget: Int): Habit {
-        val habit = Habit(
-            name = name.trim(),
-            colorArgb = colorArgb,
-            dailyTarget = dailyTarget.coerceAtLeast(1)
+    suspend fun saveHabit(habit: Habit): Habit {
+        val sanitized = habit.copy(
+            name = habit.name.trim(),
+            targetAmount = habit.targetAmount.coerceAtLeast(1),
+            incrementStep = habit.incrementStep.coerceAtLeast(1),
+            updatedAtMillis = System.currentTimeMillis()
         )
-        habitDao.upsert(habit.toEntity())
-        return habit
+        habitDao.upsert(sanitized.toEntity())
+        return sanitized
     }
 
     suspend fun logEntry(
         habitId: String,
-        epochDay: Long = LocalDate.now().toEpochDay(),
+        date: LocalDate = LocalDate.now(),
         amount: Int = 1
     ) {
         val entry = HabitEntry(
             habitId = habitId,
-            epochDay = epochDay,
+            epochDay = date.toEpochDay(),
             amount = amount.coerceAtLeast(1)
         )
         habitEntryDao.upsert(entry.toEntity())
     }
+
+    suspend fun setPeriodOverride(
+        habit: Habit,
+        date: LocalDate,
+        state: PeriodOverrideState?,
+        weekStart: DayOfWeek = DayOfWeek.SUNDAY
+    ) {
+        val periodKey = HabitProgressCalculator.periodWindow(date, habit.durationPeriod, weekStart).key
+        if (state == null) {
+            overrideDao.delete(habit.id, periodKey)
+        } else {
+            overrideDao.upsert(
+                HabitPeriodOverrideEntity(
+                    habitId = habit.id,
+                    periodKey = periodKey,
+                    state = state.name,
+                    updatedAtMillis = System.currentTimeMillis()
+                )
+            )
+        }
+    }
 }
 
-private fun HabitEntity.toDomain(): Habit = Habit(
-    id = id,
-    name = name,
-    colorArgb = colorArgb,
-    dailyTarget = dailyTarget,
-    createdAtMillis = createdAtMillis,
-    updatedAtMillis = updatedAtMillis,
-    deletedAtMillis = deletedAtMillis
-)
+private fun HabitEntity.toDomain(): Habit {
+    val days = repeatDaysCsv
+        .split(",")
+        .mapNotNull { token -> token.trim().takeIf { it.isNotEmpty() }?.let { DayOfWeek.valueOf(it) } }
+        .toSet()
+    return Habit(
+        id = id,
+        name = name,
+        colorArgb = colorArgb,
+        targetAmount = targetAmount,
+        incrementStep = incrementStep,
+        durationPeriod = DurationPeriod.valueOf(durationPeriod),
+        goalType = GoalType.valueOf(goalType),
+        unit = HabitUnit.valueOf(unit),
+        customUnitLabel = customUnitLabel,
+        repeatSchedule = RepeatSchedule(daysOfWeek = days, timesPerPeriod = timesPerPeriod),
+        createdAtMillis = createdAtMillis,
+        updatedAtMillis = updatedAtMillis,
+        deletedAtMillis = deletedAtMillis
+    )
+}
 
 private fun Habit.toEntity(): HabitEntity = HabitEntity(
     id = id,
     name = name,
     colorArgb = colorArgb,
-    dailyTarget = dailyTarget,
+    targetAmount = targetAmount,
+    incrementStep = incrementStep,
+    durationPeriod = durationPeriod.name,
+    goalType = goalType.name,
+    unit = unit.name,
+    customUnitLabel = customUnitLabel,
+    repeatDaysCsv = repeatSchedule.daysOfWeek.joinToString(",") { it.name },
+    timesPerPeriod = repeatSchedule.timesPerPeriod,
     createdAtMillis = createdAtMillis,
     updatedAtMillis = updatedAtMillis,
+    deletedAtMillis = deletedAtMillis
+)
+
+private fun HabitEntryEntity.toDomain(): HabitEntry = HabitEntry(
+    id = id,
+    habitId = habitId,
+    epochDay = epochDay,
+    amount = amount,
+    timestampMillis = timestampMillis,
     deletedAtMillis = deletedAtMillis
 )
 

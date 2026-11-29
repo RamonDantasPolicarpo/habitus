@@ -11,13 +11,14 @@ class HabitusApplication : Application() {
             applicationContext,
             HabitusDatabase::class.java,
             "habitus.db"
-        ).build()
+        ).fallbackToDestructiveMigration().build()
     }
 
     val habitRepository: HabitRepository by lazy {
         HabitRepository(
             habitDao = database.habitDao(),
-            habitEntryDao = database.habitEntryDao()
+            habitEntryDao = database.habitEntryDao(),
+            overrideDao = database.habitPeriodOverrideDao()
         )
     }
 }

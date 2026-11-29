@@ -1,15 +1,15 @@
 package dev.ramondantas.habitus.data.local
 
+import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
-import androidx.room.PrimaryKey
-import androidx.room.RoomDatabase
-import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
+import androidx.room.PrimaryKey
 import androidx.room.Query
+import androidx.room.RoomDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "habits")
@@ -17,7 +17,14 @@ data class HabitEntity(
     @PrimaryKey val id: String,
     val name: String,
     val colorArgb: Long,
-    val dailyTarget: Int,
+    val targetAmount: Int,
+    val incrementStep: Int,
+    val durationPeriod: String,
+    val goalType: String,
+    val unit: String,
+    val customUnitLabel: String,
+    val repeatDaysCsv: String,
+    val timesPerPeriod: Int?,
     val createdAtMillis: Long,
     val updatedAtMillis: Long,
     val deletedAtMillis: Long?
@@ -44,6 +51,26 @@ data class HabitEntryEntity(
     val deletedAtMillis: Long?
 )
 
+@Entity(
+    tableName = "habit_period_overrides",
+    primaryKeys = ["habitId", "periodKey"],
+    foreignKeys = [
+        ForeignKey(
+            entity = HabitEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["habitId"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
+    indices = [Index("habitId")]
+)
+data class HabitPeriodOverrideEntity(
+    val habitId: String,
+    val periodKey: String,
+    val state: String,
+    val updatedAtMillis: Long
+)
+
 @Dao
 interface HabitDao {
     @Query("SELECT * FROM habits WHERE deletedAtMillis IS NULL ORDER BY createdAtMillis ASC")
@@ -55,19 +82,32 @@ interface HabitDao {
 
 @Dao
 interface HabitEntryDao {
-    @Query("SELECT * FROM habit_entries WHERE epochDay = :epochDay AND deletedAtMillis IS NULL")
-    fun observeEntriesForDay(epochDay: Long): Flow<List<HabitEntryEntity>>
+    @Query("SELECT * FROM habit_entries WHERE deletedAtMillis IS NULL")
+    fun observeAllActiveEntries(): Flow<List<HabitEntryEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entry: HabitEntryEntity)
 }
 
+@Dao
+interface HabitPeriodOverrideDao {
+    @Query("SELECT * FROM habit_period_overrides")
+    fun observeAll(): Flow<List<HabitPeriodOverrideEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(override: HabitPeriodOverrideEntity)
+
+    @Query("DELETE FROM habit_period_overrides WHERE habitId = :habitId AND periodKey = :periodKey")
+    suspend fun delete(habitId: String, periodKey: String)
+}
+
 @Database(
-    entities = [HabitEntity::class, HabitEntryEntity::class],
-    version = 1,
+    entities = [HabitEntity::class, HabitEntryEntity::class, HabitPeriodOverrideEntity::class],
+    version = 2,
     exportSchema = false
 )
 abstract class HabitusDatabase : RoomDatabase() {
     abstract fun habitDao(): HabitDao
     abstract fun habitEntryDao(): HabitEntryDao
+    abstract fun habitPeriodOverrideDao(): HabitPeriodOverrideDao
 }

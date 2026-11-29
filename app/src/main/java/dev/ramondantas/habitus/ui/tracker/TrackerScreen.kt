@@ -1,6 +1,7 @@
 package dev.ramondantas.habitus.ui.tracker
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,48 +20,67 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.ramondantas.habitus.domain.model.Habit
 import dev.ramondantas.habitus.domain.model.HabitDayProgress
-import dev.ramondantas.habitus.ui.theme.HabitusHabitPalette
+import dev.ramondantas.habitus.domain.model.PeriodOverrideState
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.time.temporal.TemporalAdjusters
+import java.util.Locale
 
 @Composable
 fun TrackerScreen(
     viewModel: TrackerViewModel,
     modifier: Modifier = Modifier
 ) {
-    val habits by viewModel.todayHabits.collectAsStateWithLifecycle()
+    val selectedDate by viewModel.selectedDate.collectAsStateWithLifecycle()
+    val habits by viewModel.habits.collectAsStateWithLifecycle()
+    var editorHabit by remember { mutableStateOf<Habit?>(null) }
     var showCreateDialog by remember { mutableStateOf(false) }
+
+    val today = LocalDate.now()
+    val headerTitle = if (selectedDate == today) {
+        "Today"
+    } else {
+        selectedDate.format(DateTimeFormatter.ofPattern("EEE, MMM d"))
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -80,12 +100,38 @@ fun TrackerScreen(
                 .padding(innerPadding)
                 .padding(horizontal = 16.dp)
         ) {
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = "Today",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = headerTitle,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (selectedDate != today) {
+                        TextButton(onClick = viewModel::jumpToToday) {
+                            Text("Today")
+                        }
+                    }
+                    IconButton(onClick = { viewModel.shiftWeek(-1) }) {
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Previous week")
+                    }
+                    IconButton(onClick = { viewModel.shiftWeek(1) }) {
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next week")
+                    }
+                }
+            }
+
+            WeekStrip(
+                selectedDate = selectedDate,
+                today = today,
+                onSelectDate = viewModel::selectDate
             )
+
             Spacer(modifier = Modifier.height(16.dp))
 
             Row(
@@ -94,7 +140,7 @@ fun TrackerScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Daily Habits",
+                    text = "Habits",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -128,7 +174,9 @@ fun TrackerScreen(
                     items(habits, key = { it.habit.id }) { item ->
                         HabitCard(
                             item = item,
-                            onIncrement = { viewModel.incrementHabit(item.habit.id) }
+                            onIncrement = { viewModel.incrementHabit(item.habit) },
+                            onEdit = { editorHabit = item.habit },
+                            onSetOverride = { state -> viewModel.setPeriodOverride(item.habit, state) }
                         )
                     }
                 }
@@ -137,31 +185,101 @@ fun TrackerScreen(
     }
 
     if (showCreateDialog) {
-        CreateHabitDialog(
+        HabitEditorDialog(
             onDismiss = { showCreateDialog = false },
-            onCreate = { name, colorArgb, target ->
-                viewModel.createHabit(name, colorArgb, target)
+            onSave = { habit ->
+                viewModel.saveHabit(habit)
                 showCreateDialog = false
+            }
+        )
+    }
+
+    editorHabit?.let { editing ->
+        HabitEditorDialog(
+            initialHabit = editing,
+            onDismiss = { editorHabit = null },
+            onSave = { updated ->
+                viewModel.saveHabit(updated)
+                editorHabit = null
             }
         )
     }
 }
 
 @Composable
+private fun WeekStrip(
+    selectedDate: LocalDate,
+    today: LocalDate,
+    onSelectDate: (LocalDate) -> Unit,
+    weekStart: DayOfWeek = DayOfWeek.SUNDAY
+) {
+    val startOfWeek = selectedDate.with(TemporalAdjusters.previousOrSame(weekStart))
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        for (offset in 0..6) {
+            val day = startOfWeek.plusDays(offset.toLong())
+            val isSelected = day == selectedDate
+            val isToday = day == today
+            Surface(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable { onSelectDate(day) },
+                shape = RoundedCornerShape(10.dp),
+                color = if (isSelected) MaterialTheme.colorScheme.surfaceVariant
+                else MaterialTheme.colorScheme.surface,
+                border = BorderStroke(
+                    width = if (isSelected) 1.5.dp else 1.dp,
+                    color = if (isSelected) MaterialTheme.colorScheme.primary
+                    else if (isToday) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+                    else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                )
+            ) {
+                Column(
+                    modifier = Modifier.padding(vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = day.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()).take(3),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (isSelected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = day.dayOfMonth.toString(),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Medium
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun HabitCard(
     item: HabitDayProgress,
-    onIncrement: () -> Unit
+    onIncrement: () -> Unit,
+    onEdit: () -> Unit,
+    onSetOverride: (PeriodOverrideState?) -> Unit
 ) {
     val habitColor = Color(item.habit.colorArgb)
     val pillTextColor = if (habitColor.luminance() > 0.5f) Color(0xFF0F172A) else Color.White
+    var menuExpanded by remember { mutableStateOf(false) }
 
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .alpha(if (item.isScheduledOnDay && !item.isSkipped) 1f else 0.65f)
+            .clickable { menuExpanded = true },
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
     ) {
-        Box(modifier = Modifier.fillMaxWidth().height(64.dp)) {
+        Box(modifier = Modifier.fillMaxWidth().height(68.dp)) {
             if (item.fraction > 0f) {
                 Box(
                     modifier = Modifier
@@ -178,50 +296,87 @@ private fun HabitCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(habitColor)
-                        .padding(horizontal = 12.dp, vertical = 7.dp)
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = item.habit.name,
-                        color = pillTextColor,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        textDecoration = if (item.isCompleted) TextDecoration.LineThrough else TextDecoration.None
-                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(habitColor)
+                            .padding(horizontal = 12.dp, vertical = 7.dp)
+                    ) {
+                        Text(
+                            text = item.habit.name,
+                            color = pillTextColor,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textDecoration = if (item.isCompleted) TextDecoration.LineThrough else TextDecoration.None
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(8.dp))
+
+                    StreakBadge(streak = item.activeStreak, accentColor = habitColor, active = item.isCompleted)
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    val statusText = when {
+                        item.isSkipped -> "Skipped"
+                        item.isFailed -> "Failed"
+                        else -> "${item.loggedAmount} / ${item.habit.unit.format(item.targetAmount, item.habit.customUnitLabel)}"
+                    }
                     Text(
-                        text = "${item.loggedAmount} / ${item.targetAmount}",
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = statusText,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(
-                                if (item.isCompleted) habitColor
-                                else MaterialTheme.colorScheme.surfaceVariant
-                            )
-                            .border(
-                                width = 1.5.dp,
-                                color = habitColor,
-                                shape = RoundedCornerShape(10.dp)
-                            )
-                            .clickable(onClick = onIncrement),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = if (item.isCompleted) Icons.Default.Check else Icons.Default.Add,
-                            contentDescription = if (item.isCompleted) "Completed" else "Increment",
-                            tint = if (item.isCompleted) pillTextColor else MaterialTheme.colorScheme.onSurface
-                        )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    SegmentedProgressButton(
+                        fraction = item.fraction,
+                        completed = item.isCompleted,
+                        accentColor = habitColor,
+                        iconTint = pillTextColor,
+                        onClick = onIncrement
+                    )
+                }
+            }
+
+            DropdownMenu(
+                expanded = menuExpanded,
+                onDismissRequest = { menuExpanded = false }
+            ) {
+                DropdownMenuItem(
+                    text = { Text("Edit habit") },
+                    onClick = {
+                        menuExpanded = false
+                        onEdit()
                     }
+                )
+                DropdownMenuItem(
+                    text = { Text("Skip period") },
+                    onClick = {
+                        menuExpanded = false
+                        onSetOverride(PeriodOverrideState.SKIPPED)
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("Mark failed") },
+                    onClick = {
+                        menuExpanded = false
+                        onSetOverride(PeriodOverrideState.FAILED)
+                    }
+                )
+                if (item.overrideState != null) {
+                    DropdownMenuItem(
+                        text = { Text("Clear status") },
+                        onClick = {
+                            menuExpanded = false
+                            onSetOverride(null)
+                        }
+                    )
                 }
             }
         }
@@ -229,78 +384,75 @@ private fun HabitCard(
 }
 
 @Composable
-private fun CreateHabitDialog(
-    onDismiss: () -> Unit,
-    onCreate: (name: String, colorArgb: Long, dailyTarget: Int) -> Unit
-) {
-    var name by remember { mutableStateOf("") }
-    var targetText by remember { mutableStateOf("1") }
-    var selectedColor by remember { mutableLongStateOf(HabitusHabitPalette.first()) }
-    val targetValue = targetText.toIntOrNull()?.coerceAtLeast(1) ?: 1
+private fun StreakBadge(streak: Int, accentColor: Color, active: Boolean) {
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = streak.toString(),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(modifier = Modifier.width(2.dp))
+            Icon(
+                imageVector = Icons.Default.LocalFireDepartment,
+                contentDescription = "Streak",
+                modifier = Modifier.size(14.dp),
+                tint = if (active || streak > 0) accentColor else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("New Habit") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Habit name") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+@Composable
+private fun SegmentedProgressButton(
+    fraction: Float,
+    completed: Boolean,
+    accentColor: Color,
+    iconTint: Color,
+    onClick: () -> Unit
+) {
+    val trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
+    Box(
+        modifier = Modifier
+            .size(42.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (completed) accentColor else MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        if (!completed) {
+            Canvas(modifier = Modifier.fillMaxSize().padding(3.dp)) {
+                val stroke = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
+                drawArc(
+                    color = trackColor,
+                    startAngle = -90f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    style = stroke
                 )
-                OutlinedTextField(
-                    value = targetText,
-                    onValueChange = { input ->
-                        if (input.all { it.isDigit() }) targetText = input
-                    },
-                    label = { Text("Daily target") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Text(
-                    text = "Color",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    HabitusHabitPalette.forEach { colorArgb ->
-                        val isSelected = selectedColor == colorArgb
-                        Box(
-                            modifier = Modifier
-                                .size(28.dp)
-                                .clip(CircleShape)
-                                .background(Color(colorArgb))
-                                .then(
-                                    if (isSelected) {
-                                        Modifier.border(2.5.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
-                                    } else {
-                                        Modifier
-                                    }
-                                )
-                                .clickable { selectedColor = colorArgb }
-                        )
-                    }
+                if (fraction > 0f) {
+                    drawArc(
+                        color = accentColor,
+                        startAngle = -90f,
+                        sweepAngle = 360f * fraction,
+                        useCenter = false,
+                        style = stroke
+                    )
                 }
             }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onCreate(name, selectedColor, targetValue) },
-                enabled = name.isNotBlank()
-            ) {
-                Text("Create")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
         }
-    )
+        Icon(
+            imageVector = if (completed) Icons.Default.Check else Icons.Default.Add,
+            contentDescription = if (completed) "Completed" else "Increment",
+            tint = if (completed) iconTint else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(20.dp)
+        )
+    }
 }

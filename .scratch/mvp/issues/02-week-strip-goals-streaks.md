@@ -4,10 +4,10 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Selecting any day in the 7-day week strip updates Today View **Habit** progress and allows logging a **HabitEntry** for that date
-- [ ] **Habit** editor supports all duration periods, `AT_LEAST`/`LESS_THAN` goals, weekday/N-random-day schedules, units, and custom increment step
-- [ ] Habit card displays segmented progress ring button (`+` / `✓`) and active streak badge
-- [ ] User can mark a **Habit** as `Skipped` or `Failed` for a period without breaking/corrupting streak rules
-- [ ] Unit tests verify streak calculation, `LESS_THAN` goals, weekly/monthly period rollovers, and `Skip`/`Fail` behavior
+- [x] Selecting any day in the 7-day week strip updates Today View **Habit** progress and allows logging a **HabitEntry** for that date
+- [x] **Habit** editor supports all duration periods, `AT_LEAST`/`LESS_THAN` goals, weekday/N-random-day schedules, units, and custom increment step
+- [x] Habit card displays segmented progress ring button (`+` / `✓`) and active streak badge
+- [x] User can mark a **Habit** as `Skipped` or `Failed` for a period without breaking/corrupting streak rules
+- [x] Unit tests verify streak calculation, `LESS_THAN` goals, weekly/monthly period rollovers, and `Skip`/`Fail` behavior

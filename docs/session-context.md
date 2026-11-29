@@ -4,8 +4,8 @@ Persistent handoff between sessions. Keep this file updated after major mileston
 
 ## Current State
 
-- **Phase:** Ticket `01` (walking skeleton) implemented, tested, and built (`assembleDebug`). Ready for next unblocked tickets: `02` (week strip, goals, streaks), `05` (tasks), `10` (settings/lock/JSON), or `13` (GitHub Actions release CI).
-- **Implementation status:** Ticket `01` complete (`testDebugUnitTest` + `assembleDebug` passing).
+- **Phase:** Ticket `02` (week strip, full habit goals/schedules, skip/fail, streaks) implemented and verified (`testDebugUnitTest` + `assembleDebug`). Unblocked tickets: `03` (GitHub heatmap & Reports), `04` (Quit/Since), `05` (Tasks), `07` (Timer), `08` (Journal), `10` (Settings/Lock/JSON), `11` (Health Connect), `13` (Release CI).
+- **Implementation status:** Tickets `01` and `02` complete.
 
 ## Decisions Made
 
