@@ -39,6 +39,87 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
+
+        <activity
+            android:name=".widgets.WidgetConfigActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Habitus">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <receiver
+            android:name=".widgets.CompactHabitWidgetReceiver"
+            android:exported="true"
+            android:label="Habitus · Hábito Compacto (2x1)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_compact_habit_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.BarHeatmapHabitWidgetReceiver"
+            android:exported="true"
+            android:label="Habitus · Barra Heatmap (4x1)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_bar_heatmap_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.CardHeatmapHabitWidgetReceiver"
+            android:exported="true"
+            android:label="Habitus · Card Heatmap (2x2+)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_card_heatmap_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.HabitListWidgetReceiver"
+            android:exported="true"
+            android:label="Habitus · Lista de Hábitos">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_habit_list_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.TaskListWidgetReceiver"
+            android:exported="true"
+            android:label="Habitus · Lista de Tarefas">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_task_list_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.FocusHabitWidgetReceiver"
+            android:exported="true"
+            android:label="Habitus · Próximo Hábito (Focus)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_focus_habit_info" />
+        </receiver>
     </application>
 
 </manifest>

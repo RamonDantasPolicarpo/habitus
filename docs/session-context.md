@@ -55,7 +55,7 @@ Persistent handoff between sessions. Keep this file updated after major mileston
   4. **Destructive Confirmations & Modal Consistency:** Confirmation dialogs when deleting Journal Notes, Schedule Reminders, and Custom Views; standardize `Delete` button placement on the left next to `Cancel`.
   5. **Drive Sync Tombstones:** Include soft-deleted tombstones in `DriveSyncManager.readLocalPayload()` and trigger `triggerDebouncedSync()` on local mutations (Health Connect UI/manual sync and Journal consolidated summary remain in post-Drive backlog).
 
-  - **Widgets (Design Finalized via `/grill-with-docs`, ADR-0002):** Jetpack Glance + `Bitmap` Canvas rendering (`android.graphics.PathMeasure`) for pixel-exact heatmaps and `SegmentedProgressBorder`. 5 picker presets: `Hábito · Compacto (2x1)`, `Hábito · Barra Heatmap (4x1)`, `Hábito · Card Heatmap (2x2+)`, `Lista de Hábitos (4x2+)`, and `Lista de Tarefas (4x2+)`. Direct background logging on `+` / checkbox taps (bypassing App Lock; Quit habits open app confirmation), midnight rollover refresh, and post-Drive-sync refresh. Spec at `.scratch/widgets/spec.md`.
+  - **Widgets (Implemented & Verified):** Jetpack Glance + `Bitmap` Canvas rendering (`android.graphics.PathMeasure`) for pixel-exact heatmaps and `SegmentedProgressBorder`. 6 picker presets: `Hábito · Compacto (2x1)`, `Hábito · Barra Heatmap (4x1)` (Opção A), `Hábito · Card Heatmap (2x2+)`, `Lista de Hábitos (4x2+)`, `Lista de Tarefas (4x2+)`, and `Próximo Hábito · Focus (2x1)`. Borderless Neutral Graphite cards with ~8% goal-met tint, `WidgetConfigActivity` (`Auto / Dark / Light / Translucent`), direct background logging bypassing App Lock (Quit opens app confirmation), midnight rollover `WorkManager`, and post-Drive-sync refresh. Spec at `.scratch/widgets/spec.md`.
   - **Voice / Assistant Integration:** Evaluated and discarded (`wontfix` — too much overhead/device lag for personal use).
 
 ## Open Decisions
@@ -63,7 +63,6 @@ Persistent handoff between sessions. Keep this file updated after major mileston
 - **Active Bug to Investigate:**
   - **Timer Completion Notification:** User reported testing a 5-second countdown timer and receiving no notification; needs diagnosis and fix.
 - **Future Features / Backlog:**
-  - **Widgets Implementation:** `.scratch/widgets/spec.md` is ready; awaiting explicit user go-ahead to implement.
   - **Journal Consolidated Activity Summary:** Design a summarized daily/habit progress view in Journal (avoiding noisy per-tap entry clutter).
   - **Google Calendar Sync:** Evaluate syncing scheduled habits/tasks with Google Calendar.
   - **Health Connect Manual Sync Button:** Add manual "Sync Health Connect now" trigger in Settings (and/or Health Connect status panel).

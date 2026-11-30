@@ -164,6 +164,7 @@ class DriveSyncManager(
                     lastError = null
                 )
             }
+            dev.ramondantas.habitus.widgets.WidgetUpdateHelper.updateAllWidgets(context)
             Result.success(syncedAt)
         } catch (e: CancellationException) {
             _uiState.update { it.copy(isSyncing = false) }

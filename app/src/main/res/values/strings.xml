@@ -1,3 +1,9 @@
 <resources>
     <string name="app_name">Habitus</string>
+    <string name="widget_compact_habit_desc">Hábito individual compacto (2x1) com botão + segmentado</string>
+    <string name="widget_bar_heatmap_desc">Barra (4x1) com heatmap largo e botão + segmentado</string>
+    <string name="widget_card_heatmap_desc">Card responsivo (2x2+) com heatmap completo</string>
+    <string name="widget_habit_list_desc">Lista de hábitos (Hoje, Custom View ou seleção manual)</string>
+    <string name="widget_task_list_desc">Lista de tarefas pendentes e atrasadas com conclusão rápida</string>
+    <string name="widget_focus_habit_desc">Próximo hábito pendente do dia com avanço automático</string>
 </resources>

@@ -188,6 +188,20 @@ fun HabitusApp(
         )
         val timerState by timerViewModel.state.collectAsStateWithLifecycle()
 
+        LaunchedEffect(Unit) {
+            combine(
+                database.habitDao().observeActiveHabits(),
+                database.habitEntryDao().observeAllActiveEntries(),
+                database.taskDao().observeActiveTasks(),
+                database.customViewDao().observeViews(),
+                settingsRepository.settings
+            ) { _, _, _, _, _ -> Unit }
+                .drop(1)
+                .collect {
+                    dev.ramondantas.habitus.widgets.WidgetUpdateHelper.updateAllWidgets(context)
+                }
+        }
+
         LaunchedEffect(syncUiState.accountEmail) {
             if (syncUiState.accountEmail != null) {
                 combine(

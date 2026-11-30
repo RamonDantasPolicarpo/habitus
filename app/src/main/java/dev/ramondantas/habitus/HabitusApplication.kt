@@ -11,6 +11,7 @@ import dev.ramondantas.habitus.data.repository.SettingsRepository
 import dev.ramondantas.habitus.data.repository.TaskRepository
 import dev.ramondantas.habitus.data.sync.DriveSyncManager
 import dev.ramondantas.habitus.notifications.ReminderScheduler
+import dev.ramondantas.habitus.widgets.WidgetUpdateHelper
 
 class HabitusApplication : Application() {
     val database: HabitusDatabase by lazy {
@@ -72,5 +73,6 @@ class HabitusApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         driveSyncManager.schedulePeriodicSync()
+        WidgetUpdateHelper.scheduleMidnightRefresh(this)
     }
 }
