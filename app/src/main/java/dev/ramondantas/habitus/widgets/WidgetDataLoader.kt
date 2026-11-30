@@ -125,6 +125,34 @@ object WidgetDataLoader {
         )
     }
 
+    suspend fun loadHabitListWithHeatmaps(
+        app: HabitusApplication,
+        config: WidgetConfig,
+        today: LocalDate = LocalDate.now()
+    ): List<WidgetHabitSnapshot> {
+        val list = loadHabitList(app, config, today)
+        val allEntries = app.habitRepository.observeAllActiveEntries().first()
+        val entriesByHabit = allEntries.groupBy { it.habitId }
+        return list.map { progress ->
+            val targetAmt = progress.habit.targetAmount.coerceAtLeast(1).toFloat()
+            val habitEntries = entriesByHabit[progress.habit.id].orEmpty()
+            val intensities = if (progress.habit.trackingType == TrackingType.SINCE) {
+                emptyMap()
+            } else {
+                habitEntries
+                    .filter { !it.isReset && it.deletedAtMillis == null }
+                    .groupBy { it.epochDay }
+                    .mapValues { (_, dayEntries) ->
+                        (dayEntries.sumOf { it.amount }.toFloat() / targetAmt).coerceIn(0f, 1f)
+                    }
+            }
+            WidgetHabitSnapshot(
+                progress = progress,
+                intensitiesByEpochDay = intensities
+            )
+        }
+    }
+
     suspend fun loadFocusHabit(
         app: HabitusApplication,
         today: LocalDate = LocalDate.now()

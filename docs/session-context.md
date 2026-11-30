@@ -61,6 +61,7 @@ Persistent handoff between sessions. Keep this file updated after major mileston
 ## Open Decisions
 
 - **Future Features / Backlog:**
+  - **Triple Heatmap Bar Widget (`4x1` — 3 hábitos lado a lado):** Excalidraw concept from user: 3 habits side-by-side in a single `4x1` bar (Name + `X/Y` + 3x5 rounded-square heatmap each, separated by subtle dividers, tap to log/open).
   - **Custom Icons for Tasks (`TaskItem`):** Allow selecting a custom icon per task (matching Habits' customizability).
   - **Journal Consolidated Activity Summary:** Design a summarized daily/habit progress view in Journal (avoiding noisy per-tap entry clutter).
   - **Google Calendar Sync:** Evaluate syncing scheduled habits/tasks with Google Calendar.

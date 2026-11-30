@@ -7,6 +7,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.Image
+import androidx.glance.ImageProvider
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
@@ -21,6 +23,7 @@ import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
+import androidx.glance.layout.ContentScale
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
@@ -33,7 +36,6 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import dev.ramondantas.habitus.HabitusApplication
-import dev.ramondantas.habitus.domain.model.HabitDayProgress
 import dev.ramondantas.habitus.domain.model.TrackingType
 import kotlinx.coroutines.flow.first
 
@@ -46,7 +48,7 @@ class HabitListWidget : GlanceAppWidget() {
         val config = WidgetPrefs.load(context, appWidgetId)
         val settings = app.settingsRepository.settings.first()
         val palette = WidgetTheme.resolve(context, config.themeMode, settings.theme)
-        val habits = WidgetDataLoader.loadHabitList(app, config)
+        val habits = WidgetDataLoader.loadHabitListWithHeatmaps(app, config)
 
         provideContent {
             if (habits.isEmpty()) {
@@ -61,7 +63,7 @@ class HabitListWidget : GlanceAppWidget() {
 @Composable
 private fun HabitListContent(
     context: Context,
-    habits: List<HabitDayProgress>,
+    habits: List<WidgetHabitSnapshot>,
     palette: WidgetPalette
 ) {
     Box(
@@ -72,7 +74,8 @@ private fun HabitListContent(
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
         LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
-            items(items = habits, itemId = { it.habit.id.hashCode().toLong() }) { item ->
+            items(items = habits, itemId = { it.progress.habit.id.hashCode().toLong() }) { snapshot ->
+                val item = snapshot.progress
                 val isDone = item.isCompleted
                 val textAlpha = if (isDone) 0.55f else 1f
                 val primaryColor = Color(palette.textPrimaryArgb).copy(alpha = textAlpha)
@@ -85,51 +88,69 @@ private fun HabitListContent(
                     if (item.activeStreak > 0) "$base · 🔥${item.activeStreak}" else base
                 }
 
-                Column(modifier = GlanceModifier.fillMaxWidth()) {
-                    Row(
+                val miniHeatmapBitmap = if (item.habit.trackingType != TrackingType.SINCE) {
+                    renderHeatmapForWidget(
+                        context = context,
+                        widthDp = 82f,
+                        heightDp = 24f,
+                        rows = 2,
+                        snapshot = snapshot,
+                        palette = palette
+                    )
+                } else null
+
+                Row(
+                    modifier = GlanceModifier
+                        .fillMaxWidth()
+                        .cornerRadius(10.dp)
+                        .clickable(actionStartActivity(WidgetLaunchIntents.openHabit(context, item.habit.id)))
+                        .padding(vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
                         modifier = GlanceModifier
-                            .fillMaxWidth()
-                            .cornerRadius(10.dp)
-                            .clickable(actionStartActivity(WidgetLaunchIntents.openHabit(context, item.habit.id)))
-                            .padding(vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = GlanceModifier
-                                .width(4.dp)
-                                .height(30.dp)
-                                .cornerRadius(2.dp)
-                                .background(ColorProvider(accentColor))
-                        ) {}
-                        Spacer(GlanceModifier.width(10.dp))
-                        Column(modifier = GlanceModifier.defaultWeight()) {
-                            Text(
-                                text = item.habit.name,
-                                maxLines = 1,
-                                style = TextStyle(
-                                    color = ColorProvider(primaryColor),
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
+                            .width(4.dp)
+                            .height(30.dp)
+                            .cornerRadius(2.dp)
+                            .background(ColorProvider(accentColor))
+                    ) {}
+                    Spacer(GlanceModifier.width(10.dp))
+                    Column(modifier = GlanceModifier.defaultWeight()) {
+                        Text(
+                            text = item.habit.name,
+                            maxLines = 1,
+                            style = TextStyle(
+                                color = ColorProvider(primaryColor),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold
                             )
-                            Text(
-                                text = subLabel,
-                                maxLines = 1,
-                                style = TextStyle(
-                                    color = ColorProvider(secondaryColor),
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Medium
-                                )
+                        )
+                        Text(
+                            text = subLabel,
+                            maxLines = 1,
+                            style = TextStyle(
+                                color = ColorProvider(secondaryColor),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium
                             )
-                        }
-                        Spacer(GlanceModifier.width(8.dp))
-                        SegmentedHabitActionButton(
-                            context = context,
-                            progress = item,
-                            palette = palette,
-                            sizeDp = 38.dp
                         )
                     }
+                    if (miniHeatmapBitmap != null) {
+                        Spacer(GlanceModifier.width(8.dp))
+                        Image(
+                            provider = ImageProvider(miniHeatmapBitmap),
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
+                            modifier = GlanceModifier.width(82.dp).height(24.dp)
+                        )
+                    }
+                    Spacer(GlanceModifier.width(8.dp))
+                    SegmentedHabitActionButton(
+                        context = context,
+                        progress = item,
+                        palette = palette,
+                        sizeDp = 38.dp
+                    )
                 }
             }
         }

@@ -24,6 +24,7 @@ import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.width
@@ -100,6 +101,14 @@ private fun FocusHabitContent(
                 modifier = GlanceModifier.fillMaxSize(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                val density = context.resources.displayMetrics.density
+                val barBitmap = WidgetBitmapRenderer.renderHorizontalProgressBarBitmap(
+                    widthPx = (80f * density).toInt(),
+                    heightPx = (4f * density).toInt(),
+                    fraction = next.fraction,
+                    activeColor = next.habit.colorArgb.toInt(),
+                    trackColor = palette.trackArgb
+                )
                 Column(
                     modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
                     verticalAlignment = Alignment.CenterVertically
@@ -118,10 +127,18 @@ private fun FocusHabitContent(
                         maxLines = 1,
                         style = TextStyle(
                             color = ColorProvider(Color(palette.textPrimaryArgb)),
-                            fontSize = 14.sp,
+                            fontSize = 15.sp,
                             fontWeight = FontWeight.Bold
                         )
                     )
+                    Spacer(GlanceModifier.height(3.dp))
+                    androidx.glance.Image(
+                        provider = androidx.glance.ImageProvider(barBitmap),
+                        contentDescription = null,
+                        contentScale = androidx.glance.layout.ContentScale.FillBounds,
+                        modifier = GlanceModifier.fillMaxWidth().height(4.dp)
+                    )
+                    Spacer(GlanceModifier.height(2.dp))
                     Text(
                         text = "${next.loggedAmount}/${next.targetAmount}",
                         maxLines = 1,

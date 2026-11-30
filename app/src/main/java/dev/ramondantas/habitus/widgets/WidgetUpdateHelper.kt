@@ -29,6 +29,29 @@ object WidgetUpdateHelper {
         }
     }
 
+    fun updateSingleWidgetAsync(context: Context, appWidgetId: Int) {
+        val appContext = context.applicationContext
+        CoroutineScope(Dispatchers.IO).launch {
+            val manager = GlanceAppWidgetManager(appContext)
+            val glanceId = runCatching { manager.getGlanceIdBy(appWidgetId) }.getOrNull() ?: return@launch
+            val nonce = System.nanoTime()
+            updateAppWidgetState(appContext, glanceId) { prefs ->
+                prefs[REFRESH_NONCE_KEY] = nonce
+            }
+            val providerClass = android.appwidget.AppWidgetManager.getInstance(appContext)
+                .getAppWidgetInfo(appWidgetId)?.provider?.className.orEmpty()
+            val widget: GlanceAppWidget = when {
+                providerClass.endsWith("BarHeatmapHabitWidgetReceiver") -> BarHeatmapHabitWidget()
+                providerClass.endsWith("CardHeatmapHabitWidgetReceiver") -> CardHeatmapHabitWidget()
+                providerClass.endsWith("HabitListWidgetReceiver") -> HabitListWidget()
+                providerClass.endsWith("TaskListWidgetReceiver") -> TaskListWidget()
+                providerClass.endsWith("FocusHabitWidgetReceiver") -> FocusHabitWidget()
+                else -> CompactHabitWidget()
+            }
+            runCatching { widget.update(appContext, glanceId) }
+        }
+    }
+
     suspend fun updateAllWidgets(context: Context) {
         val manager = GlanceAppWidgetManager(context)
         val nonce = System.nanoTime()

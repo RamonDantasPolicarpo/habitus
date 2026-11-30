@@ -308,4 +308,35 @@ object WidgetBitmapRenderer {
         canvas.drawRoundRect(rect, cornerRadiusPx, cornerRadiusPx, strokePaint)
         return bitmap
     }
+
+    fun renderHorizontalProgressBarBitmap(
+        widthPx: Int,
+        heightPx: Int,
+        fraction: Float,
+        activeColor: Int,
+        trackColor: Int
+    ): Bitmap {
+        val safeW = widthPx.coerceAtLeast(24)
+        val safeH = heightPx.coerceAtLeast(6)
+        val bitmap = Bitmap.createBitmap(safeW, safeH, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val r = safeH / 2f
+
+        val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            color = trackColor
+        }
+        canvas.drawRoundRect(RectF(0f, 0f, safeW.toFloat(), safeH.toFloat()), r, r, trackPaint)
+
+        val clamped = fraction.coerceIn(0f, 1f)
+        if (clamped > 0f) {
+            val fillW = (safeW * clamped).coerceAtLeast(safeH.toFloat())
+            val activePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.FILL
+                color = activeColor
+            }
+            canvas.drawRoundRect(RectF(0f, 0f, fillW, safeH.toFloat()), r, r, activePaint)
+        }
+        return bitmap
+    }
 }

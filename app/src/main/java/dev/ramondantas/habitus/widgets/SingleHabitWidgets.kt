@@ -134,6 +134,7 @@ private fun SingleHabitContent(
             }
 
             SingleHabitVariant.BAR_HEATMAP_4X1 -> {
+                val density = context.resources.displayMetrics.density
                 val btnSizeDp = (size.height.value - 20f).coerceIn(44f, 58f)
                 val heatmapWidthDp = (size.width.value - 24f - btnSizeDp - 10f).coerceAtLeast(80f)
                 val heatmapHeightDp = (size.height.value - 20f - 20f).coerceAtLeast(24f)
@@ -144,6 +145,17 @@ private fun SingleHabitContent(
                     rows = 4,
                     snapshot = snapshot,
                     palette = palette
+                )
+                val progressBarBitmap = WidgetBitmapRenderer.renderHorizontalProgressBarBitmap(
+                    widthPx = (72f * density).toInt(),
+                    heightPx = (5f * density).toInt(),
+                    fraction = if (progress.habit.trackingType == dev.ramondantas.habitus.domain.model.TrackingType.SINCE) {
+                        snapshot.quitFraction
+                    } else {
+                        progress.fraction
+                    },
+                    activeColor = progress.habit.colorArgb.toInt(),
+                    trackColor = palette.trackArgb
                 )
 
                 Row(
@@ -160,14 +172,20 @@ private fun SingleHabitContent(
                             Text(
                                 text = progress.habit.name,
                                 maxLines = 1,
-                                modifier = GlanceModifier.defaultWeight(),
                                 style = TextStyle(
                                     color = ColorProvider(Color(palette.textPrimaryArgb)),
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold
                                 )
                             )
-                            Spacer(GlanceModifier.width(6.dp))
+                            Spacer(GlanceModifier.width(8.dp))
+                            Image(
+                                provider = ImageProvider(progressBarBitmap),
+                                contentDescription = null,
+                                contentScale = ContentScale.FillBounds,
+                                modifier = GlanceModifier.defaultWeight().height(5.dp)
+                            )
+                            Spacer(GlanceModifier.width(8.dp))
                             Text(
                                 text = statsText,
                                 maxLines = 1,

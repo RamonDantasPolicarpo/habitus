@@ -100,13 +100,11 @@ class WidgetConfigActivity : ComponentActivity() {
                     configKind = configKind,
                     initial = initial,
                     onSave = { updated ->
-                        lifecycleScope.launch {
-                            WidgetPrefs.save(this@WidgetConfigActivity, updated)
-                            WidgetUpdateHelper.updateAllWidgets(this@WidgetConfigActivity)
-                            val resultValue = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-                            setResult(RESULT_OK, resultValue)
-                            finish()
-                        }
+                        WidgetPrefs.save(this@WidgetConfigActivity, updated)
+                        val resultValue = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+                        setResult(RESULT_OK, resultValue)
+                        WidgetUpdateHelper.updateSingleWidgetAsync(this@WidgetConfigActivity, appWidgetId)
+                        finish()
                     }
                 )
             }
