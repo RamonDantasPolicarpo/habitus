@@ -52,14 +52,7 @@ abstract class BaseSingleHabitWidget(
     override val sizeMode: SizeMode = when (variant) {
         SingleHabitVariant.COMPACT_2X1 -> SizeMode.Responsive(setOf(DpSize(120.dp, 56.dp)))
         SingleHabitVariant.BAR_HEATMAP_4X1 -> SizeMode.Exact
-        SingleHabitVariant.CARD_HEATMAP_RESPONSIVE -> SizeMode.Responsive(
-            setOf(
-                DpSize(130.dp, 130.dp),
-                DpSize(220.dp, 130.dp),
-                DpSize(280.dp, 130.dp),
-                DpSize(280.dp, 200.dp)
-            )
-        )
+        SingleHabitVariant.CARD_HEATMAP_RESPONSIVE -> SizeMode.Exact
     }
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
@@ -88,8 +81,6 @@ private fun SingleHabitContent(
     palette: WidgetPalette
 ) {
     val progress = snapshot.progress
-    val habitColor = progress.habit.colorArgb.toInt()
-    val bgColor = palette.cardBgWithGoalTint(habitColor, progress.isCompleted)
     val size = LocalSize.current
     val statsText = formatHabitStats(snapshot)
 
@@ -97,7 +88,7 @@ private fun SingleHabitContent(
         modifier = GlanceModifier
             .fillMaxSize()
             .cornerRadius(16.dp)
-            .background(ColorProvider(Color(bgColor)))
+            .background(ColorProvider(Color(palette.cardBgArgb)))
             .clickable(actionStartActivity(WidgetLaunchIntents.openHabit(context, progress.habit.id)))
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
@@ -116,7 +107,7 @@ private fun SingleHabitContent(
                             maxLines = 1,
                             style = TextStyle(
                                 color = ColorProvider(Color(palette.textPrimaryArgb)),
-                                fontSize = 14.sp,
+                                fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         )
@@ -136,14 +127,14 @@ private fun SingleHabitContent(
                         context = context,
                         progress = progress,
                         palette = palette,
-                        sizeDp = 46.dp,
+                        sizeDp = 48.dp,
                         quitFraction = snapshot.quitFraction
                     )
                 }
             }
 
             SingleHabitVariant.BAR_HEATMAP_4X1 -> {
-                val btnSizeDp = (size.height.value - 20f).coerceIn(44f, 60f)
+                val btnSizeDp = (size.height.value - 20f).coerceIn(44f, 58f)
                 val heatmapWidthDp = (size.width.value - 24f - btnSizeDp - 10f).coerceAtLeast(80f)
                 val heatmapHeightDp = (size.height.value - 20f - 20f).coerceAtLeast(24f)
                 val heatmapBitmap = renderHeatmapForWidget(
@@ -191,7 +182,7 @@ private fun SingleHabitContent(
                         Image(
                             provider = ImageProvider(heatmapBitmap),
                             contentDescription = null,
-                            contentScale = ContentScale.FillBounds,
+                            contentScale = ContentScale.Fit,
                             modifier = GlanceModifier.fillMaxSize()
                         )
                     }
@@ -208,7 +199,7 @@ private fun SingleHabitContent(
 
             SingleHabitVariant.CARD_HEATMAP_RESPONSIVE -> {
                 val heatmapWidthDp = (size.width.value - 24f).coerceAtLeast(80f)
-                val heatmapHeightDp = (size.height.value - 20f - 48f - 8f).coerceAtLeast(42f)
+                val heatmapHeightDp = (size.height.value - 20f - 46f - 6f).coerceAtLeast(48f)
                 val heatmapBitmap = renderHeatmapForWidget(
                     context = context,
                     widthDp = heatmapWidthDp,
@@ -233,7 +224,7 @@ private fun SingleHabitContent(
                                     fontWeight = FontWeight.Bold
                                 )
                             )
-                            Spacer(GlanceModifier.height(2.dp))
+                            Spacer(GlanceModifier.height(1.dp))
                             Text(
                                 text = statsText,
                                 maxLines = 1,
@@ -253,11 +244,11 @@ private fun SingleHabitContent(
                             quitFraction = snapshot.quitFraction
                         )
                     }
-                    Spacer(GlanceModifier.height(8.dp))
+                    Spacer(GlanceModifier.height(6.dp))
                     Image(
                         provider = ImageProvider(heatmapBitmap),
                         contentDescription = null,
-                        contentScale = ContentScale.FillBounds,
+                        contentScale = ContentScale.Fit,
                         modifier = GlanceModifier.fillMaxSize()
                     )
                 }

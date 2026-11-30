@@ -61,6 +61,7 @@ Persistent handoff between sessions. Keep this file updated after major mileston
 ## Open Decisions
 
 - **Future Features / Backlog:**
+  - **Custom Icons for Tasks (`TaskItem`):** Allow selecting a custom icon per task (matching Habits' customizability).
   - **Journal Consolidated Activity Summary:** Design a summarized daily/habit progress view in Journal (avoiding noisy per-tap entry clutter).
   - **Google Calendar Sync:** Evaluate syncing scheduled habits/tasks with Google Calendar.
   - **Health Connect Manual Sync Button:** Add manual "Sync Health Connect now" trigger in Settings (and/or Health Connect status panel).

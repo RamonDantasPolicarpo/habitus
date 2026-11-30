@@ -1,7 +1,10 @@
 package dev.ramondantas.habitus.widgets
 
 import android.content.Context
-import androidx.glance.appwidget.updateAll
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
@@ -17,6 +20,7 @@ import java.util.concurrent.TimeUnit
 
 object WidgetUpdateHelper {
     private const val MIDNIGHT_WORK_NAME = "habitus_widget_midnight_refresh"
+    private val REFRESH_NONCE_KEY = longPreferencesKey("refresh_nonce")
 
     fun updateAllWidgetsAsync(context: Context) {
         val appContext = context.applicationContext
@@ -26,12 +30,27 @@ object WidgetUpdateHelper {
     }
 
     suspend fun updateAllWidgets(context: Context) {
-        runCatching { CompactHabitWidget().updateAll(context) }
-        runCatching { BarHeatmapHabitWidget().updateAll(context) }
-        runCatching { CardHeatmapHabitWidget().updateAll(context) }
-        runCatching { HabitListWidget().updateAll(context) }
-        runCatching { TaskListWidget().updateAll(context) }
-        runCatching { FocusHabitWidget().updateAll(context) }
+        val manager = GlanceAppWidgetManager(context)
+        val nonce = System.nanoTime()
+        val widgets: List<GlanceAppWidget> = listOf(
+            CompactHabitWidget(),
+            BarHeatmapHabitWidget(),
+            CardHeatmapHabitWidget(),
+            HabitListWidget(),
+            TaskListWidget(),
+            FocusHabitWidget()
+        )
+        for (widget in widgets) {
+            runCatching {
+                val ids = manager.getGlanceIds(widget.javaClass)
+                for (glanceId in ids) {
+                    updateAppWidgetState(context, glanceId) { prefs ->
+                        prefs[REFRESH_NONCE_KEY] = nonce
+                    }
+                    widget.update(context, glanceId)
+                }
+            }
+        }
     }
 
     fun scheduleMidnightRefresh(context: Context) {

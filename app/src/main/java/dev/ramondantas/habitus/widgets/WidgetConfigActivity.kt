@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import dev.ramondantas.habitus.HabitusApplication
 import dev.ramondantas.habitus.domain.model.ThemePreference
 import dev.ramondantas.habitus.ui.theme.HabitusTheme
@@ -99,11 +100,13 @@ class WidgetConfigActivity : ComponentActivity() {
                     configKind = configKind,
                     initial = initial,
                     onSave = { updated ->
-                        WidgetPrefs.save(this, updated)
-                        WidgetUpdateHelper.updateAllWidgetsAsync(this)
-                        val resultValue = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-                        setResult(RESULT_OK, resultValue)
-                        finish()
+                        lifecycleScope.launch {
+                            WidgetPrefs.save(this@WidgetConfigActivity, updated)
+                            WidgetUpdateHelper.updateAllWidgets(this@WidgetConfigActivity)
+                            val resultValue = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+                            setResult(RESULT_OK, resultValue)
+                            finish()
+                        }
                     }
                 )
             }

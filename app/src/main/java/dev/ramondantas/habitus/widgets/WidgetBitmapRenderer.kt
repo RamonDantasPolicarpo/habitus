@@ -169,8 +169,8 @@ object WidgetBitmapRenderer {
     }
 
     /**
-     * Renders a crisp activity heatmap filling [widthPx] x [heightPx] with [rows] rows.
-     * Today is placed at the rightmost column, bottom-most filled cell.
+     * Renders a crisp activity heatmap filling [widthPx] x [heightPx] with square rounded cells.
+     * Today is placed at the rightmost column, bottom-most cell.
      */
     fun renderHeatmapBitmap(
         widthPx: Int,
@@ -180,7 +180,6 @@ object WidgetBitmapRenderer {
         today: LocalDate,
         activeColor: Int,
         emptyColor: Int,
-        cellCornerRadiusPx: Float,
         gapPx: Float
     ): Bitmap {
         val safeW = widthPx.coerceAtLeast(32)
@@ -190,13 +189,14 @@ object WidgetBitmapRenderer {
         val bitmap = Bitmap.createBitmap(safeW, safeH, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
 
-        val cellH = (safeH - gapPx * (safeRows - 1)) / safeRows.toFloat()
-        val cellSize = cellH.coerceAtLeast(4f)
+        // Keep cells strictly square so they never stretch into ovals/circles
+        val cellSize = ((safeH - gapPx * (safeRows - 1)) / safeRows.toFloat()).coerceAtLeast(6f)
         val cols = floor((safeW + gapPx) / (cellSize + gapPx)).toInt().coerceAtLeast(1)
-
-        // Distribute any remaining horizontal pixels evenly so the grid fills 100% of width
-        val actualCellW = ((safeW - gapPx * (cols - 1)) / cols.toFloat()).coerceAtLeast(4f)
-        val actualCellH = ((safeH - gapPx * (safeRows - 1)) / safeRows.toFloat()).coerceAtLeast(4f)
+        val gridWidth = cols * cellSize + (cols - 1) * gapPx
+        val gridHeight = safeRows * cellSize + (safeRows - 1) * gapPx
+        val offsetX = ((safeW - gridWidth) / 2f).coerceAtLeast(0f)
+        val offsetY = ((safeH - gridHeight) / 2f).coerceAtLeast(0f)
+        val cornerRadius = (cellSize * 0.24f).coerceAtLeast(2f)
 
         val totalCells = cols * safeRows
         val todayEpoch = today.toEpochDay()
@@ -218,13 +218,94 @@ object WidgetBitmapRenderer {
                     else -> activeColor
                 }
 
-                val left = col * (actualCellW + gapPx)
-                val top = row * (actualCellH + gapPx)
-                rect.set(left, top, left + actualCellW, top + actualCellH)
-                canvas.drawRoundRect(rect, cellCornerRadiusPx, cellCornerRadiusPx, paint)
+                val left = offsetX + col * (cellSize + gapPx)
+                val top = offsetY + row * (cellSize + gapPx)
+                rect.set(left, top, left + cellSize, top + cellSize)
+                canvas.drawRoundRect(rect, cornerRadius, cornerRadius, paint)
             }
         }
 
+        return bitmap
+    }
+
+    /**
+     * Renders a rounded-square Task badge (matching TasksSection in the app) or checkbox outline.
+     */
+    fun renderTaskBadgeBitmap(
+        sizePx: Int,
+        bgColor: Int,
+        iconColor: Int,
+        isRepeating: Boolean,
+        cornerRadiusPx: Float
+    ): Bitmap {
+        val safeSize = sizePx.coerceAtLeast(24)
+        val bitmap = Bitmap.createBitmap(safeSize, safeSize, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+
+        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            color = bgColor
+        }
+        canvas.drawRoundRect(
+            RectF(0f, 0f, safeSize.toFloat(), safeSize.toFloat()),
+            cornerRadiusPx,
+            cornerRadiusPx,
+            bgPaint
+        )
+
+        val iconPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = (safeSize * 0.09f).coerceIn(2.5f, 5f)
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+            color = iconColor
+        }
+        val cx = safeSize / 2f
+        val cy = safeSize / 2f
+        val r = safeSize * 0.24f
+
+        if (isRepeating) {
+            canvas.drawArc(RectF(cx - r, cy - r, cx + r, cy + r), -40f, 260f, false, iconPaint)
+            val tx = cx + r * 0.72f
+            val ty = cy - r * 0.72f
+            canvas.drawLine(tx, ty, tx - r * 0.45f, ty, iconPaint)
+            canvas.drawLine(tx, ty, tx, ty + r * 0.45f, iconPaint)
+        } else {
+            val path = Path().apply {
+                moveTo(cx - r * 0.85f, cy + r * 0.05f)
+                lineTo(cx - r * 0.2f, cy + r * 0.7f)
+                lineTo(cx + r * 0.9f, cy - r * 0.6f)
+            }
+            canvas.drawPath(path, iconPaint)
+        }
+        return bitmap
+    }
+
+    fun renderTaskCheckboxBitmap(
+        sizePx: Int,
+        borderColor: Int,
+        fillColor: Int,
+        cornerRadiusPx: Float
+    ): Bitmap {
+        val safeSize = sizePx.coerceAtLeast(24)
+        val bitmap = Bitmap.createBitmap(safeSize, safeSize, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val stroke = (safeSize * 0.08f).coerceIn(2.5f, 4.5f)
+        val inset = stroke / 2f
+        val rect = RectF(inset, inset, safeSize - inset, safeSize - inset)
+
+        val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            color = fillColor
+        }
+        canvas.drawRoundRect(rect, cornerRadiusPx, cornerRadiusPx, fillPaint)
+
+        val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = stroke
+            color = borderColor
+        }
+        canvas.drawRoundRect(rect, cornerRadiusPx, cornerRadiusPx, strokePaint)
         return bitmap
     }
 }

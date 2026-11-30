@@ -140,7 +140,6 @@ fun renderHeatmapForWidget(
         today = snapshot.progress.selectedDate,
         activeColor = snapshot.progress.habit.colorArgb.toInt(),
         emptyColor = palette.heatmapEmptyArgb,
-        cellCornerRadiusPx = 3.5f * density,
         gapPx = 3f * density
     )
 }

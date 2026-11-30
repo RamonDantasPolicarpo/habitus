@@ -72,7 +72,7 @@ object WidgetPrefs {
             .putString("${prefix}custom_view_id", config.customViewId)
             .putStringSet("${prefix}selected_habit_ids", config.selectedHabitIds)
             .putString("${prefix}task_list_source", config.taskListSource.name)
-            .apply()
+            .commit()
     }
 
     fun delete(context: Context, appWidgetId: Int) {

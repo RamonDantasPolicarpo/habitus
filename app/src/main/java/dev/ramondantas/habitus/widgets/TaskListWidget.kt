@@ -3,10 +3,13 @@ package dev.ramondantas.habitus.widgets
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.Image
+import androidx.glance.ImageProvider
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -23,6 +26,7 @@ import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
+import androidx.glance.layout.ContentScale
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
@@ -37,6 +41,7 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import dev.ramondantas.habitus.HabitusApplication
 import dev.ramondantas.habitus.domain.model.TaskItem
+import dev.ramondantas.habitus.domain.model.TaskRepeatType
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -66,6 +71,7 @@ private fun TaskListContent(
 ) {
     val todayEpoch = LocalDate.now().toEpochDay()
     val dateFormatter = DateTimeFormatter.ofPattern("dd/MM")
+    val density = context.resources.displayMetrics.density
 
     Column(
         modifier = GlanceModifier
@@ -91,7 +97,7 @@ private fun TaskListContent(
             )
             Box(
                 modifier = GlanceModifier
-                    .size(30.dp)
+                    .size(28.dp)
                     .cornerRadius(8.dp)
                     .background(ColorProvider(Color(palette.surfaceVariantArgb)))
                     .clickable(actionStartActivity(WidgetLaunchIntents.openTasks(context, openNewTask = true))),
@@ -144,24 +150,41 @@ private fun TaskListContent(
                         }
                     }
 
+                    val taskColorInt = task.colorArgb.toInt()
+                    val badgeIconColor = if (Color(task.colorArgb).luminance() > 0.5f) {
+                        0xFF0F172A.toInt()
+                    } else {
+                        0xFFFFFFFF.toInt()
+                    }
+                    val badgeBitmap = WidgetBitmapRenderer.renderTaskBadgeBitmap(
+                        sizePx = (32f * density).toInt(),
+                        bgColor = taskColorInt,
+                        iconColor = badgeIconColor,
+                        isRepeating = task.repeatType != TaskRepeatType.NONE,
+                        cornerRadiusPx = 9f * density
+                    )
+                    val checkboxBitmap = WidgetBitmapRenderer.renderTaskCheckboxBitmap(
+                        sizePx = (30f * density).toInt(),
+                        borderColor = taskColorInt,
+                        fillColor = palette.surfaceVariantArgb,
+                        cornerRadiusPx = 9f * density
+                    )
+
                     Row(
                         modifier = GlanceModifier
                             .fillMaxWidth()
                             .padding(vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
+                        Image(
+                            provider = ImageProvider(badgeBitmap),
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
                             modifier = GlanceModifier
-                                .size(24.dp)
-                                .cornerRadius(6.dp)
-                                .background(ColorProvider(Color(palette.surfaceVariantArgb)))
-                                .clickable(
-                                    actionRunCallback<ToggleTaskWidgetAction>(
-                                        actionParametersOf(WidgetActionParams.TaskId to task.id)
-                                    )
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {}
+                                .size(32.dp)
+                                .cornerRadius(9.dp)
+                                .clickable(actionStartActivity(WidgetLaunchIntents.openTasks(context, openNewTask = false)))
+                        )
                         Spacer(GlanceModifier.width(10.dp))
                         Column(
                             modifier = GlanceModifier
@@ -174,7 +197,7 @@ private fun TaskListContent(
                                 style = TextStyle(
                                     color = ColorProvider(Color(palette.textPrimaryArgb)),
                                     fontSize = 13.sp,
-                                    fontWeight = FontWeight.Medium
+                                    fontWeight = FontWeight.Bold
                                 )
                             )
                             if (dueLabel.isNotEmpty()) {
@@ -191,6 +214,20 @@ private fun TaskListContent(
                                 )
                             }
                         }
+                        Spacer(GlanceModifier.width(8.dp))
+                        Image(
+                            provider = ImageProvider(checkboxBitmap),
+                            contentDescription = task.title,
+                            contentScale = ContentScale.Fit,
+                            modifier = GlanceModifier
+                                .size(30.dp)
+                                .cornerRadius(9.dp)
+                                .clickable(
+                                    actionRunCallback<ToggleTaskWidgetAction>(
+                                        actionParametersOf(WidgetActionParams.TaskId to task.id)
+                                    )
+                                )
+                        )
                     }
                 }
             }

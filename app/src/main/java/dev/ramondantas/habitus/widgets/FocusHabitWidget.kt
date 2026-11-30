@@ -58,24 +58,18 @@ private fun FocusHabitContent(
     palette: WidgetPalette
 ) {
     val next = focus.nextPending
-    val allDone = next == null && focus.totalCount > 0
-    val bgColor = if (allDone) {
-        palette.cardBgWithGoalTint(0xFF34D399.toInt(), goalMet = true)
-    } else {
-        palette.cardBgArgb
-    }
 
     Box(
         modifier = GlanceModifier
             .fillMaxSize()
             .cornerRadius(16.dp)
-            .background(ColorProvider(Color(bgColor)))
+            .background(ColorProvider(Color(palette.cardBgArgb)))
             .clickable(
                 actionStartActivity(
                     WidgetLaunchIntents.openHabit(context, next?.habit?.id)
                 )
             )
-            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
         if (next == null) {
             Column(
@@ -83,7 +77,7 @@ private fun FocusHabitContent(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Hoje: ${focus.completedCount}/${focus.totalCount}",
+                    text = "Hoje · ${focus.completedCount}/${focus.totalCount}",
                     style = TextStyle(
                         color = ColorProvider(Color(palette.textSecondaryArgb)),
                         fontSize = 11.sp,
@@ -111,7 +105,7 @@ private fun FocusHabitContent(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Hoje: ${focus.completedCount}/${focus.totalCount} · ${next.loggedAmount}/${next.targetAmount}",
+                        text = "Hoje · ${focus.completedCount}/${focus.totalCount}",
                         maxLines = 1,
                         style = TextStyle(
                             color = ColorProvider(Color(palette.textSecondaryArgb)),
@@ -119,7 +113,6 @@ private fun FocusHabitContent(
                             fontWeight = FontWeight.Medium
                         )
                     )
-                    Spacer(GlanceModifier.height(2.dp))
                     Text(
                         text = next.habit.name,
                         maxLines = 1,
@@ -127,6 +120,15 @@ private fun FocusHabitContent(
                             color = ColorProvider(Color(palette.textPrimaryArgb)),
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold
+                        )
+                    )
+                    Text(
+                        text = "${next.loggedAmount}/${next.targetAmount}",
+                        maxLines = 1,
+                        style = TextStyle(
+                            color = ColorProvider(Color(palette.textSecondaryArgb)),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium
                         )
                     )
                 }
