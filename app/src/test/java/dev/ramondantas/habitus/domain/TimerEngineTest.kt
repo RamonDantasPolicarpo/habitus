@@ -97,4 +97,32 @@ class TimerEngineTest {
         assertEquals(1, TimerState(elapsedSeconds = 60).loggedMinutes)
         assertEquals(2, TimerState(elapsedSeconds = 125).loggedMinutes)
     }
+
+    @Test
+    fun `computeLogAmount respects habit unit and incrementStep`() {
+        val minuteHabit = dev.ramondantas.habitus.domain.model.Habit(
+            name = "Meditar",
+            colorArgb = 0xFF38BDF8,
+            unit = dev.ramondantas.habitus.domain.model.HabitUnit.MINUTE,
+            incrementStep = 1
+        )
+        val hourHabit = dev.ramondantas.habitus.domain.model.Habit(
+            name = "Estudar",
+            colorArgb = 0xFF34D399,
+            unit = dev.ramondantas.habitus.domain.model.HabitUnit.HOUR,
+            incrementStep = 1
+        )
+        val waterHabit = dev.ramondantas.habitus.domain.model.Habit(
+            name = "Água",
+            colorArgb = 0xFF22D3EE,
+            unit = dev.ramondantas.habitus.domain.model.HabitUnit.CUSTOM,
+            customUnitLabel = "ml",
+            incrementStep = 250
+        )
+
+        assertEquals(25, TimerHabitLogCalculator.computeLogAmount(minuteHabit, 25 * 60))
+        assertEquals(1, TimerHabitLogCalculator.computeLogAmount(minuteHabit, 5))
+        assertEquals(2, TimerHabitLogCalculator.computeLogAmount(hourHabit, 2 * 3_600))
+        assertEquals(250, TimerHabitLogCalculator.computeLogAmount(waterHabit, 25 * 60))
+    }
 }

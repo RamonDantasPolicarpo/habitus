@@ -4,7 +4,7 @@ Persistent handoff between sessions. Keep this file updated after major mileston
 
 ## Current State
 
-- **Phase:** `v0.1.0-mvp` shipped and Release CI triggered (`3f60f92`, tag `v0.1.0-mvp`). Private GitHub remote created (`RamonDantasPolicarpo/habitus`), release keystore (`habitus-release.jks`) generated locally, Google Drive API OAuth Android client configured, and GitHub Actions Secrets (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`) configured.
+- **Phase:** `v0.2.0` ready (6 Jetpack Glance home-screen widgets + timer/journal/reminder logging fixes + 16-color palette). Private GitHub remote created (`RamonDantasPolicarpo/habitus`), release keystore (`habitus-release.jks`) generated locally, Google Drive API OAuth Android client configured, and GitHub Actions Secrets (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`) configured.
 - **Implementation status:**
   - Tickets `01`–`13` complete (`988f149`).
   - `7bf7b20`..`2b400ca`: PT-BR/EN localization, redesigned `HabitDetailScreen`, neutral graphite theme, custom `HabitusIcons` (*Tiny Bold*), `PathMeasure` `SegmentedProgressBorder`, and ripple `.clip` audit.
@@ -60,8 +60,6 @@ Persistent handoff between sessions. Keep this file updated after major mileston
 
 ## Open Decisions
 
-- **Active Bug to Investigate:**
-  - **Timer Completion Notification:** User reported testing a 5-second countdown timer and receiving no notification; needs diagnosis and fix.
 - **Future Features / Backlog:**
   - **Journal Consolidated Activity Summary:** Design a summarized daily/habit progress view in Journal (avoiding noisy per-tap entry clutter).
   - **Google Calendar Sync:** Evaluate syncing scheduled habits/tasks with Google Calendar.

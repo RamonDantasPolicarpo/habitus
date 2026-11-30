@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import dev.ramondantas.habitus.data.repository.HabitRepository
+import dev.ramondantas.habitus.domain.TimerHabitLogCalculator
 import dev.ramondantas.habitus.domain.TimerMode
 import dev.ramondantas.habitus.domain.TimerReducer
 import dev.ramondantas.habitus.domain.TimerState
@@ -20,7 +21,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 class TimerViewModel(
-    private val habitRepository: HabitRepository
+    private val habitRepository: HabitRepository,
+    private val onCountdownCompleted: ((habitName: String?) -> Unit)? = null
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(TimerState())
@@ -100,6 +102,13 @@ class TimerViewModel(
                 val after = TimerReducer.tick(before, System.currentTimeMillis())
                 _state.value = after
                 if (!after.isRunning && before.isRunning) {
+                    if (after.completionNotificationEnabled) {
+                        val habitName = after.focusedHabitId?.let { id ->
+                            habits.value.find { it.id == id }?.name
+                                ?: habitRepository.getHabitById(id)?.name
+                        }
+                        onCountdownCompleted?.invoke(habitName)
+                    }
                     logFocusedHabitIfNeeded(after)
                     break
                 }
@@ -110,13 +119,15 @@ class TimerViewModel(
     private fun logFocusedHabitIfNeeded(timerState: TimerState) {
         val habitId = timerState.focusedHabitId ?: return
         if (timerState.elapsedSeconds <= 0) return
-        val minutes = timerState.loggedMinutes
-        if (minutes <= 0) return
         viewModelScope.launch {
-            habitRepository.logEntry(
-                habitId = habitId,
-                amount = minutes
-            )
+            val habit = habitRepository.getHabitById(habitId) ?: return@launch
+            val amount = TimerHabitLogCalculator.computeLogAmount(habit, timerState.elapsedSeconds)
+            if (amount > 0) {
+                habitRepository.logEntry(
+                    habitId = habitId,
+                    amount = amount
+                )
+            }
         }
     }
 
@@ -126,11 +137,12 @@ class TimerViewModel(
     }
 
     class Factory(
-        private val habitRepository: HabitRepository
+        private val habitRepository: HabitRepository,
+        private val onCountdownCompleted: ((habitName: String?) -> Unit)? = null
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return TimerViewModel(habitRepository) as T
+            return TimerViewModel(habitRepository, onCountdownCompleted) as T
         }
     }
 }

@@ -1,5 +1,6 @@
 package dev.ramondantas.habitus.notifications
 
+import android.Manifest
 import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -7,9 +8,13 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import dev.ramondantas.habitus.HabitusApplication
+import dev.ramondantas.habitus.MainActivity
+import dev.ramondantas.habitus.R
 import dev.ramondantas.habitus.domain.model.ReminderSchedule
 import dev.ramondantas.habitus.domain.model.ReminderScheduleCalculator
 import kotlinx.coroutines.CoroutineScope
@@ -34,7 +39,50 @@ class ReminderScheduler(private val context: Context) {
         ).apply {
             description = "Scheduled time-block reminders for habits and tasks"
         }
+        val timerChannel = NotificationChannel(
+            CHANNEL_TIMER_ID,
+            "Timer",
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = "Alerts when a focus or countdown timer finishes"
+            enableVibration(true)
+        }
         notificationManager.createNotificationChannel(channel)
+        notificationManager.createNotificationChannel(timerChannel)
+    }
+
+    fun showTimerCompletionNotification(habitName: String?) {
+        ensureNotificationChannel()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        val openAppIntent = PendingIntent.getActivity(
+            context,
+            TIMER_NOTIFICATION_ID,
+            Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val contentText = if (!habitName.isNullOrBlank()) {
+            "Sessão concluída · $habitName"
+        } else {
+            "Sessão do cronômetro concluída"
+        }
+        val notification = NotificationCompat.Builder(context, CHANNEL_TIMER_ID)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle("Habitus Timer")
+            .setContentText(contentText)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setAutoCancel(true)
+            .setContentIntent(openAppIntent)
+            .build()
+
+        notificationManager.notify(TIMER_NOTIFICATION_ID, notification)
     }
 
     fun schedule(schedule: ReminderSchedule, nowMillis: Long = System.currentTimeMillis()) {
@@ -231,6 +279,8 @@ class ReminderScheduler(private val context: Context) {
 
     companion object {
         const val CHANNEL_ID = "habitus_reminders"
+        const val CHANNEL_TIMER_ID = "habitus_timer"
+        private const val TIMER_NOTIFICATION_ID = 9001
 
         const val ACTION_FIRE = "dev.ramondantas.habitus.action.REMINDER_FIRE"
         const val ACTION_COMPLETE = "dev.ramondantas.habitus.action.REMINDER_COMPLETE"
@@ -309,7 +359,11 @@ class ReminderActionReceiver : BroadcastReceiver() {
                 CoroutineScope(Dispatchers.IO).launch {
                     try {
                         if (isHabit) {
-                            app.habitRepository.logEntry(habitId = targetId)
+                            val habit = app.habitRepository.getHabitById(targetId)
+                            app.habitRepository.logEntry(
+                                habitId = targetId,
+                                amount = habit?.incrementStep?.coerceAtLeast(1) ?: 1
+                            )
                         } else {
                             val task = app.taskRepository.observeAllTasks().first()
                                 .find { it.id == targetId }
@@ -317,6 +371,8 @@ class ReminderActionReceiver : BroadcastReceiver() {
                                 app.taskRepository.toggleTaskCompletion(task)
                             }
                         }
+                        app.driveSyncManager.triggerDebouncedSync()
+                        dev.ramondantas.habitus.widgets.WidgetUpdateHelper.updateAllWidgets(context)
                     } finally {
                         pendingResult.finish()
                     }

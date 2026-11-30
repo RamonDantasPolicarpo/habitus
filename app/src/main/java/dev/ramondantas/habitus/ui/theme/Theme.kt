@@ -31,13 +31,21 @@ fun performSubtleLogFeedback(context: Context, enabled: Boolean) {
 
 val HabitusHabitPalette: List<Long> = listOf(
     0xFF38BDF8, // Sky Blue
+    0xFF22D3EE, // Cyan
     0xFF2DD4BF, // Teal Mint
     0xFF34D399, // Emerald
+    0xFFA3E635, // Lime
+    0xFFFACC15, // Sun Gold
     0xFFFBBF24, // Warm Amber
-    0xFFFB7185, // Coral Rose
-    0xFFA78BFA, // Soft Violet
     0xFFF97316, // Tangerine
-    0xFF60A5FA  // Cobalt
+    0xFFFB7185, // Coral Rose
+    0xFFF87171, // Soft Red
+    0xFFF472B6, // Pink
+    0xFFE879F9, // Orchid
+    0xFFA78BFA, // Soft Violet
+    0xFF818CF8, // Indigo
+    0xFF60A5FA, // Cobalt
+    0xFF94A3B8  // Cool Slate
 )
 
 private val DarkColors = darkColorScheme(

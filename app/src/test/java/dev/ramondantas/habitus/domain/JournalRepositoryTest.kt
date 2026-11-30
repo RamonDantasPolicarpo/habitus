@@ -155,7 +155,7 @@ class JournalRepositoryTest {
     }
 
     @Test
-    fun `saving a note linked to a habit logs HabitEntry with word count or moodPercent`() = runTest {
+    fun `saving a note linked to a habit logs incrementStep or moodPercent`() = runTest {
         val journalDao = FakeJournalDao()
         val habitDao = FakeHabitDao()
         val habitEntryDao = FakeHabitEntryDao()
@@ -167,10 +167,10 @@ class JournalRepositoryTest {
         val journalRepository = JournalRepository(journalDao, habitRepository)
 
         val writingHabit = habitRepository.saveHabit(
-            Habit(name = "Daily Writing", colorArgb = 0xFF38BDF8, targetAmount = 100)
+            Habit(name = "Daily Writing", colorArgb = 0xFF38BDF8, targetAmount = 10, incrementStep = 1)
         )
         val moodHabit = habitRepository.saveHabit(
-            Habit(name = "Mood Tracker", colorArgb = 0xFF34D399, targetAmount = 100)
+            Habit(name = "Mood Tracker", colorArgb = 0xFF34D399, targetAmount = 100, incrementStep = 1)
         )
 
         journalRepository.saveNote(
@@ -193,7 +193,7 @@ class JournalRepositoryTest {
 
         val entries = habitEntryDao.observeAllActiveEntries().first()
         assertEquals(2, entries.size)
-        assertEquals(5, entries.first { it.habitId == writingHabit.id }.amount)
+        assertEquals(1, entries.first { it.habitId == writingHabit.id }.amount)
         assertEquals(82, entries.first { it.habitId == moodHabit.id }.amount)
     }
 
@@ -218,5 +218,45 @@ class JournalRepositoryTest {
         )
 
         assertTrue(habitEntryDao.observeAllActiveEntries().first().isEmpty())
+    }
+
+    @Test
+    fun `saving a 3-word note linked to a water habit logs incrementStep instead of wordCount`() = runTest {
+        val journalDao = FakeJournalDao()
+        val habitDao = FakeHabitDao()
+        val habitEntryDao = FakeHabitEntryDao()
+        val habitRepository = HabitRepository(
+            habitDao = habitDao,
+            habitEntryDao = habitEntryDao,
+            overrideDao = FakeHabitPeriodOverrideDao()
+        )
+        val journalRepository = JournalRepository(journalDao, habitRepository)
+
+        val waterHabit = habitRepository.saveHabit(
+            Habit(
+                name = "Água",
+                colorArgb = 0xFF38BDF8,
+                targetAmount = 2000,
+                incrementStep = 250,
+                unit = dev.ramondantas.habitus.domain.model.HabitUnit.CUSTOM,
+                customUnitLabel = "ml"
+            )
+        )
+
+        val saved = journalRepository.saveNote(
+            JournalNote(
+                title = "Água",
+                body = "Tomei um copo",
+                entryType = JournalEntryType.HABIT_LOG,
+                linkedHabitId = waterHabit.id
+            )
+        )
+
+        // Editing the same note must not log a duplicate HabitEntry
+        journalRepository.saveNote(saved.copy(body = "Tomei um copo agora"))
+
+        val entries = habitEntryDao.observeAllActiveEntries().first()
+        assertEquals(1, entries.size)
+        assertEquals(250, entries.single().amount)
     }
 }

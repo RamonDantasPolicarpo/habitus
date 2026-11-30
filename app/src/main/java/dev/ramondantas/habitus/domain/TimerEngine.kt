@@ -1,6 +1,19 @@
 package dev.ramondantas.habitus.domain
 
+import dev.ramondantas.habitus.domain.model.Habit
+import dev.ramondantas.habitus.domain.model.HabitUnit
 import java.util.Locale
+
+object TimerHabitLogCalculator {
+    fun computeLogAmount(habit: Habit, elapsedSeconds: Int): Int {
+        if (elapsedSeconds <= 0) return 0
+        return when (habit.unit) {
+            HabitUnit.MINUTE -> (elapsedSeconds / 60).coerceAtLeast(1)
+            HabitUnit.HOUR -> (elapsedSeconds / 3_600).coerceAtLeast(1)
+            else -> habit.incrementStep.coerceAtLeast(1)
+        }
+    }
+}
 
 enum class TimerMode(val label: String) {
     STOPWATCH("Stopwatch"),

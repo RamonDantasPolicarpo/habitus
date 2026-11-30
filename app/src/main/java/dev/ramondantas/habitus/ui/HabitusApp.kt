@@ -184,7 +184,12 @@ fun HabitusApp(
             )
         )
         val timerViewModel: TimerViewModel = viewModel(
-            factory = TimerViewModel.Factory(habitRepository)
+            factory = TimerViewModel.Factory(
+                habitRepository = habitRepository,
+                onCountdownCompleted = { habitName ->
+                    reminderScheduler.showTimerCompletionNotification(habitName)
+                }
+            )
         )
         val timerState by timerViewModel.state.collectAsStateWithLifecycle()
 

@@ -6,6 +6,7 @@ import dev.ramondantas.habitus.domain.model.JournalEntryType
 import dev.ramondantas.habitus.domain.model.JournalNote
 import dev.ramondantas.habitus.domain.model.WordCountCalculator
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.time.Instant
 import java.time.ZoneId
@@ -58,18 +59,31 @@ class JournalRepository(
             wordCount = WordCountCalculator.countWords(note.body),
             updatedAtMillis = now
         )
+        val isNewNote = journalDao.observeActiveNotes().first().none { it.id == sanitized.id }
         journalDao.upsert(sanitized.toEntity())
 
-        if (logToLinkedHabit && sanitized.linkedHabitId != null) {
-            val amount = sanitized.moodPercent ?: sanitized.wordCount.coerceAtLeast(1)
-            val entryDate = Instant.ofEpochMilli(sanitized.createdAtMillis)
-                .atZone(ZoneId.systemDefault())
-                .toLocalDate()
-            habitRepository.logEntry(
-                habitId = sanitized.linkedHabitId,
-                date = entryDate,
-                amount = amount
-            )
+        if (isNewNote && logToLinkedHabit && sanitized.linkedHabitId != null) {
+            val linkedHabit = habitRepository.getHabitById(sanitized.linkedHabitId)
+            if (linkedHabit != null) {
+                val amount = if (
+                    sanitized.entryType == JournalEntryType.MOOD &&
+                    sanitized.moodPercent != null &&
+                    linkedHabit.targetAmount == 100 &&
+                    linkedHabit.incrementStep == 1
+                ) {
+                    sanitized.moodPercent
+                } else {
+                    linkedHabit.incrementStep.coerceAtLeast(1)
+                }
+                val entryDate = Instant.ofEpochMilli(sanitized.createdAtMillis)
+                    .atZone(ZoneId.systemDefault())
+                    .toLocalDate()
+                habitRepository.logEntry(
+                    habitId = sanitized.linkedHabitId,
+                    date = entryDate,
+                    amount = amount
+                )
+            }
         }
 
         return sanitized

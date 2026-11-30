@@ -95,6 +95,12 @@ class HabitRepository(
         )
     }
 
+    suspend fun getHabitById(habitId: String): Habit? {
+        return habitDao.observeActiveHabits().first()
+            .find { it.id == habitId }
+            ?.toDomain()
+    }
+
     suspend fun logEntry(
         habitId: String,
         date: LocalDate = LocalDate.now(),
