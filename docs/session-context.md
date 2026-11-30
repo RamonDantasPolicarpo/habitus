@@ -4,13 +4,15 @@ Persistent handoff between sessions. Keep this file updated after major mileston
 
 ## Current State
 
-- **Phase:** MVP complete + major UI polish & 100% PT-BR localization shipped (`2b400ca`). User tested on device and noted there are still a few remaining UI/behavior issues to inspect and polish in the next session.
+- **Phase:** `v0.1.0-mvp` shipped and Release CI triggered (`3f60f92`, tag `v0.1.0-mvp`). Private GitHub remote created (`RamonDantasPolicarpo/habitus`), release keystore (`habitus-release.jks`) generated locally, Google Drive API OAuth Android client configured, and GitHub Actions Secrets (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`) configured.
 - **Implementation status:**
   - Tickets `01`–`13` complete (`988f149`).
-  - `7bf7b20`: PT-BR default + PT-BR/EN language switcher, `HabitDetailScreen` entry edit/delete, initial ripple & biometric switch contrast fixes.
-  - `5d7c0cc`: Redesigned `HabitDetailScreen` (Acompanhar with month calendar, `-`/`+` & `Inserir`/`Pular`/`Falha`; Estatísticas with line chart, clickable average period, records; Histórico).
-  - `2b400ca`: Neutral graphite theme (eliminating bluish/pinkish Material 3 container defaults), custom `HabitusIcons` (*Tiny Bold* style), `PathMeasure`-based `SegmentedProgressBorder`, tonal squircle header buttons, 100% PT-BR/EN coverage, and ripple `.clip` audit.
-- **Verification:** `.\gradlew.bat testDebugUnitTest assembleDebug --no-daemon` passing after `2b400ca`.
+  - `7bf7b20`..`2b400ca`: PT-BR/EN localization, redesigned `HabitDetailScreen`, neutral graphite theme, custom `HabitusIcons` (*Tiny Bold*), `PathMeasure` `SegmentedProgressBorder`, and ripple `.clip` audit.
+  - `ad1c386`..`915c452`: UI proportion fixes, entry time edit (`HH:mm`), language dropdown, GitHub About link, `hapticEnabled` setting, lightweight animations, delete confirmations, and `v0.1.0-mvp`.
+  - `477dccd`..`074b628`: Full-app audit fixes (`BackHandler`, `weekStart`, App Lock fallback, `entries` backup/restore, `00:00–23:59` schedule, default custom view, `Vibrator`), white emerald logo, `QuitHabitDetailScreen`, Timer laps/custom/chime + active pill, Task date/time pickers, and Drive tombstones + debounced auto-sync.
+  - `9ec856c`..`0dedba3`: Fixed repeating tasks in "Todas as tarefas" (`observeAllTasksWithCompletions`) and replaced `OnConflictStrategy.REPLACE` with `@Upsert` in Room DAOs to prevent `ON DELETE CASCADE` from wiping `task_completions` and `habit_entries`.
+  - `50be5a5`..`3f60f92`: Tracked `gradle-wrapper.jar`, marked `gradlew` executable, and fixed `KEYSTORE_BASE64` validation in `.github/workflows/release.yml`.
+- **Verification:** `.\gradlew.bat testDebugUnitTest assembleDebug --no-daemon` passing locally (`0dedba3`).
 
 ## Decisions Made
 
@@ -61,7 +63,6 @@ Persistent handoff between sessions. Keep this file updated after major mileston
   - **Health Connect Manual Sync Button:** Add manual "Sync Health Connect now" trigger in Settings (and/or Health Connect status panel).
   - **Widgets (Post-MVP):** Jetpack Glance vs `RemoteViews` (evaluate flexibility vs simplicity).
   - **README Screenshots:** Add 2–3 real device screenshots once final UI tweaks settle.
-  - **GitHub Remote & Release Keystore Secrets:** Needed when configuring CI/CD.
 
 ## Available Assets & Tools
 
