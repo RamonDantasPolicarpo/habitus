@@ -19,6 +19,8 @@ data class TaskEntity(
     val dueEpochDay: Long?,
     val dueTimeMinutes: Int?,
     val repeatType: String,
+    val repeatDaysCsv: String = "",
+    val repeatDayOfMonth: Int? = null,
     val isCompleted: Boolean,
     val completedAtMillis: Long?,
     val createdAtMillis: Long,

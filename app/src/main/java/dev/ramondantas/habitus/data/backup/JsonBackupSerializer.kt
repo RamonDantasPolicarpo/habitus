@@ -161,6 +161,10 @@ object JsonBackupSerializer {
         putNullable("dueEpochDay", task.dueEpochDay)
         putNullable("dueTimeMinutes", task.dueTimeMinutes)
         put("repeatType", task.repeatType.name)
+        put("repeatDaysOfWeek", JSONArray().apply {
+            task.repeatDaysOfWeek.sortedBy { it.value }.forEach { put(it.name) }
+        })
+        putNullable("repeatDayOfMonth", task.repeatDayOfMonth)
         put("isCompleted", task.isCompleted)
         putNullable("completedAtMillis", task.completedAtMillis)
         put("createdAtMillis", task.createdAtMillis)
@@ -175,6 +179,12 @@ object JsonBackupSerializer {
         dueEpochDay = obj.optNullableLong("dueEpochDay"),
         dueTimeMinutes = obj.optNullableInt("dueTimeMinutes"),
         repeatType = enumOrDefault(obj.optNullableString("repeatType"), TaskRepeatType.NONE),
+        repeatDaysOfWeek = obj.optJSONArray("repeatDaysOfWeek")?.let { arr ->
+            (0 until arr.length())
+                .mapNotNull { idx -> runCatching { java.time.DayOfWeek.valueOf(arr.getString(idx)) }.getOrNull() }
+                .toSet()
+        } ?: emptySet(),
+        repeatDayOfMonth = obj.optNullableInt("repeatDayOfMonth"),
         isCompleted = obj.optBoolean("isCompleted", false),
         completedAtMillis = obj.optNullableLong("completedAtMillis"),
         createdAtMillis = obj.getLong("createdAtMillis"),

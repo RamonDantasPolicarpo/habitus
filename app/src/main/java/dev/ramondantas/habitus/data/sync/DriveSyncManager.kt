@@ -350,6 +350,11 @@ private fun TaskEntity.toDomain(): TaskItem = TaskItem(
     dueEpochDay = dueEpochDay,
     dueTimeMinutes = dueTimeMinutes,
     repeatType = TaskRepeatType.entries.find { it.name == repeatType } ?: TaskRepeatType.NONE,
+    repeatDaysOfWeek = repeatDaysCsv
+        .split(",")
+        .mapNotNull { token -> token.trim().takeIf { it.isNotEmpty() }?.let { runCatching { java.time.DayOfWeek.valueOf(it) }.getOrNull() } }
+        .toSet(),
+    repeatDayOfMonth = repeatDayOfMonth,
     isCompleted = isCompleted,
     completedAtMillis = completedAtMillis,
     createdAtMillis = createdAtMillis,
@@ -364,6 +369,8 @@ private fun TaskItem.toEntity(): TaskEntity = TaskEntity(
     dueEpochDay = dueEpochDay,
     dueTimeMinutes = dueTimeMinutes,
     repeatType = repeatType.name,
+    repeatDaysCsv = repeatDaysOfWeek.sortedBy { it.value }.joinToString(",") { it.name },
+    repeatDayOfMonth = repeatDayOfMonth,
     isCompleted = isCompleted,
     completedAtMillis = completedAtMillis,
     createdAtMillis = createdAtMillis,

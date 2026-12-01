@@ -17,6 +17,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.DayOfWeek
 import java.time.LocalDate
 
 class TaskRepositoryTest {
@@ -196,5 +197,104 @@ class TaskRepositoryTest {
         assertEquals(start.plusWeeks(1).toEpochDay(), tasks.getValue(weekly.id).dueEpochDay)
         assertEquals(start.plusMonths(1).toEpochDay(), tasks.getValue(monthly.id).dueEpochDay)
         assertEquals(2, repository.observeCompletions().first().size)
+    }
+
+    @Test
+    fun `monthly task on day 14 only appears on day 14 of each month with updated due date`() = runTest {
+        val dao = FakeTaskDao()
+        val repository = TaskRepository(dao)
+        val nov14 = LocalDate.of(2026, 11, 14)
+
+        val monthly = repository.saveTask(
+            TaskItem(
+                title = "Pagar aluguel",
+                colorArgb = 0xFFFBBF24,
+                dueEpochDay = nov14.toEpochDay(),
+                repeatType = TaskRepeatType.MONTHLY,
+                repeatDayOfMonth = 14
+            )
+        )
+
+        // Visible on Nov 14 with Nov 14 due date
+        val nov14Tasks = repository.observeTasksForDay(nov14).first()
+        assertEquals(1, nov14Tasks.size)
+        assertEquals(nov14.toEpochDay(), nov14Tasks.single().dueEpochDay)
+
+        // NOT visible on Nov 15 or Dec 1 or Dec 13
+        assertTrue(repository.observeTasksForDay(LocalDate.of(2026, 11, 15)).first().isEmpty())
+        assertTrue(repository.observeTasksForDay(LocalDate.of(2026, 12, 1)).first().isEmpty())
+        assertTrue(repository.observeTasksForDay(LocalDate.of(2026, 12, 13)).first().isEmpty())
+
+        // Visible on Dec 14 with Dec 14 due date (not Nov 14!)
+        val dec14 = LocalDate.of(2026, 12, 14)
+        val dec14Tasks = repository.observeTasksForDay(dec14).first()
+        assertEquals(1, dec14Tasks.size)
+        assertEquals(dec14.toEpochDay(), dec14Tasks.single().dueEpochDay)
+
+        // Complete Nov 14 -> advances stored dueEpochDay to Dec 14, Nov 14 stays completed
+        repository.toggleTaskCompletion(monthly, nov14)
+        assertEquals(dec14.toEpochDay(), repository.observeAllTasks().first().single().dueEpochDay)
+        assertTrue(repository.observeTasksForDay(nov14).first().single().isCompleted)
+        assertFalse(repository.observeTasksForDay(dec14).first().single().isCompleted)
+    }
+
+    @Test
+    fun `monthly task on day 31 clamps to February length and restores 31 in March`() = runTest {
+        val dao = FakeTaskDao()
+        val repository = TaskRepository(dao)
+        val jan31 = LocalDate.of(2027, 1, 31)
+
+        val monthly31 = repository.saveTask(
+            TaskItem(
+                title = "Fechamento mensal",
+                colorArgb = 0xFF34D399,
+                dueEpochDay = jan31.toEpochDay(),
+                repeatType = TaskRepeatType.MONTHLY,
+                repeatDayOfMonth = 31
+            )
+        )
+
+        repository.toggleTaskCompletion(monthly31, jan31)
+        val feb28 = LocalDate.of(2027, 2, 28)
+        val afterJan = repository.observeAllTasks().first().single()
+        assertEquals(feb28.toEpochDay(), afterJan.dueEpochDay)
+
+        repository.toggleTaskCompletion(afterJan, feb28)
+        val mar31 = LocalDate.of(2027, 3, 31)
+        val afterFeb = repository.observeAllTasks().first().single()
+        assertEquals(mar31.toEpochDay(), afterFeb.dueEpochDay)
+    }
+
+    @Test
+    fun `weekly task with multiple days of week only appears on selected days and advances to next selected day`() = runTest {
+        val dao = FakeTaskDao()
+        val repository = TaskRepository(dao)
+        val monday = LocalDate.of(2026, 11, 30) // Monday
+        val tuesday = monday.plusDays(1)
+        val wednesday = monday.plusDays(2)
+        val thursday = monday.plusDays(3)
+        val friday = monday.plusDays(4)
+
+        val weekly = repository.saveTask(
+            TaskItem(
+                title = "Academia",
+                colorArgb = 0xFF60A5FA,
+                dueEpochDay = monday.toEpochDay(),
+                repeatType = TaskRepeatType.WEEKLY,
+                repeatDaysOfWeek = setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY)
+            )
+        )
+
+        assertEquals(1, repository.observeTasksForDay(monday).first().size)
+        assertTrue(repository.observeTasksForDay(tuesday).first().isEmpty())
+        assertEquals(1, repository.observeTasksForDay(wednesday).first().size)
+        assertTrue(repository.observeTasksForDay(thursday).first().isEmpty())
+        assertEquals(1, repository.observeTasksForDay(friday).first().size)
+
+        repository.toggleTaskCompletion(weekly, monday)
+        val afterMon = repository.observeAllTasks().first().single()
+        assertEquals(wednesday.toEpochDay(), afterMon.dueEpochDay)
+        assertTrue(repository.observeTasksForDay(monday).first().single().isCompleted)
+        assertFalse(repository.observeTasksForDay(wednesday).first().single().isCompleted)
     }
 }

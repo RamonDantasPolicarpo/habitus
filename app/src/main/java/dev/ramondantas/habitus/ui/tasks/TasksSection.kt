@@ -50,6 +50,7 @@ import dev.ramondantas.habitus.ui.theme.LocalHabitusStrings
 import dev.ramondantas.habitus.ui.theme.taskRepeatLabel
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 
 @Composable
 fun TasksSection(
@@ -276,7 +277,22 @@ private fun formatDueLabel(
             add("%02d:%02d".format(h, m))
         }
         if (task.repeatType != TaskRepeatType.NONE) {
-            add(strings.taskRepeatLabel(task.repeatType))
+            val repeatText = when (task.repeatType) {
+                TaskRepeatType.WEEKLY -> {
+                    val days = task.effectiveRepeatDays().sortedBy { it.value }
+                    val dayNames = days.joinToString(", ") {
+                        it.getDisplayName(TextStyle.SHORT, strings.locale).trimEnd('.')
+                    }
+                    "${strings.taskRepeatLabel(task.repeatType)} ($dayNames)"
+                }
+                TaskRepeatType.MONTHLY -> {
+                    val dom = task.effectiveRepeatDayOfMonth()
+                    if (dom != null) "${strings.taskRepeatLabel(task.repeatType)} ($dom)"
+                    else strings.taskRepeatLabel(task.repeatType)
+                }
+                else -> strings.taskRepeatLabel(task.repeatType)
+            }
+            add(repeatText)
         }
     }
     return parts.joinToString(" • ")

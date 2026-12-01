@@ -2,6 +2,8 @@ package dev.ramondantas.habitus
 
 import android.app.Application
 import androidx.room.Room
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import dev.ramondantas.habitus.data.health.HealthConnectManager
 import dev.ramondantas.habitus.data.local.HabitusDatabase
 import dev.ramondantas.habitus.data.repository.CustomViewRepository
@@ -19,7 +21,10 @@ class HabitusApplication : Application() {
             applicationContext,
             HabitusDatabase::class.java,
             "habitus.db"
-        ).fallbackToDestructiveMigration().build()
+        )
+            .addMigrations(MIGRATION_5_6)
+            .fallbackToDestructiveMigration()
+            .build()
     }
 
     val habitRepository: HabitRepository by lazy {
@@ -74,5 +79,14 @@ class HabitusApplication : Application() {
         super.onCreate()
         driveSyncManager.schedulePeriodicSync()
         WidgetUpdateHelper.scheduleMidnightRefresh(this)
+    }
+
+    companion object {
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE tasks ADD COLUMN repeatDaysCsv TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE tasks ADD COLUMN repeatDayOfMonth INTEGER")
+            }
+        }
     }
 }

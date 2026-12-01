@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -29,6 +30,7 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,11 +46,14 @@ import dev.ramondantas.habitus.domain.model.TaskRepeatType
 import dev.ramondantas.habitus.ui.theme.HabitusHabitPalette
 import dev.ramondantas.habitus.ui.theme.LocalHabitusStrings
 import dev.ramondantas.habitus.ui.theme.taskRepeatLabel
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.YearMonth
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,12 +72,39 @@ fun TaskEditorDialog(
     var dueEpochDay by remember {
         mutableStateOf<Long?>(if (initialTask != null) initialTask.dueEpochDay else todayEpoch)
     }
+    val initialAnchorDate = remember(initialTask, defaultDate) {
+        initialTask?.dueEpochDay?.let(LocalDate::ofEpochDay) ?: defaultDate
+    }
     var dueTimeMinutes by remember { mutableStateOf<Int?>(initialTask?.dueTimeMinutes) }
     var repeatType by remember { mutableStateOf(initialTask?.repeatType ?: TaskRepeatType.NONE) }
+    var repeatDaysOfWeek by remember {
+        mutableStateOf(
+            initialTask?.repeatDaysOfWeek?.takeIf { it.isNotEmpty() }
+                ?: setOf(initialAnchorDate.dayOfWeek)
+        )
+    }
+    var repeatDayOfMonth by remember {
+        mutableIntStateOf(initialTask?.repeatDayOfMonth ?: initialAnchorDate.dayOfMonth)
+    }
     var selectedColor by remember { mutableLongStateOf(initialTask?.colorArgb ?: HabitusHabitPalette.first()) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
+    var showDayOfMonthPicker by remember { mutableStateOf(false) }
+
+    val onDueDateChanged: (Long?) -> Unit = { newEpochDay ->
+        val previousDate = dueEpochDay?.let(LocalDate::ofEpochDay) ?: defaultDate
+        dueEpochDay = newEpochDay
+        if (newEpochDay != null) {
+            val newDate = LocalDate.ofEpochDay(newEpochDay)
+            if (repeatDaysOfWeek == setOf(previousDate.dayOfWeek)) {
+                repeatDaysOfWeek = setOf(newDate.dayOfWeek)
+            }
+            if (repeatDayOfMonth == previousDate.dayOfMonth) {
+                repeatDayOfMonth = newDate.dayOfMonth
+            }
+        }
+    }
 
     val hasCustomDue = dueEpochDay != null && dueEpochDay != todayEpoch && dueEpochDay != tomorrowEpoch
 
@@ -106,17 +138,17 @@ fun TaskEditorDialog(
                 ) {
                     FilterChip(
                         selected = dueEpochDay == null,
-                        onClick = { dueEpochDay = null },
+                        onClick = { onDueDateChanged(null) },
                         label = { Text(strings.noDate) }
                     )
                     FilterChip(
                         selected = dueEpochDay == todayEpoch,
-                        onClick = { dueEpochDay = todayEpoch },
+                        onClick = { onDueDateChanged(todayEpoch) },
                         label = { Text(strings.today) }
                     )
                     FilterChip(
                         selected = dueEpochDay == tomorrowEpoch,
-                        onClick = { dueEpochDay = tomorrowEpoch },
+                        onClick = { onDueDateChanged(tomorrowEpoch) },
                         label = { Text(strings.tomorrow) }
                     )
                     val customLabel = if (hasCustomDue) {
@@ -172,10 +204,68 @@ fun TaskEditorDialog(
                     TaskRepeatType.entries.forEach { type ->
                         FilterChip(
                             selected = repeatType == type,
-                            onClick = { repeatType = type },
+                            onClick = {
+                                repeatType = type
+                                val anchor = dueEpochDay?.let(LocalDate::ofEpochDay) ?: defaultDate
+                                if (type == TaskRepeatType.WEEKLY && repeatDaysOfWeek.isEmpty()) {
+                                    repeatDaysOfWeek = setOf(anchor.dayOfWeek)
+                                } else if (type == TaskRepeatType.MONTHLY && repeatDayOfMonth !in 1..31) {
+                                    repeatDayOfMonth = anchor.dayOfMonth
+                                }
+                            },
                             label = { Text(strings.taskRepeatLabel(type)) }
                         )
                     }
+                }
+
+                if (repeatType == TaskRepeatType.WEEKLY) {
+                    Text(
+                        text = strings.repeatDaysOfWeekLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        DayOfWeek.entries.forEach { day ->
+                            val isSelected = day in repeatDaysOfWeek
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (isSelected) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.surfaceVariant
+                                    )
+                                    .clickable {
+                                        repeatDaysOfWeek = if (isSelected) {
+                                            if (repeatDaysOfWeek.size > 1) repeatDaysOfWeek - day else repeatDaysOfWeek
+                                        } else {
+                                            repeatDaysOfWeek + day
+                                        }
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = day.getDisplayName(TextStyle.NARROW, strings.locale),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary
+                                    else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (repeatType == TaskRepeatType.MONTHLY) {
+                    FilterChip(
+                        selected = true,
+                        onClick = { showDayOfMonthPicker = true },
+                        label = { Text(strings.repeatDayOfMonthLabel(repeatDayOfMonth)) }
+                    )
                 }
 
                 Text(
@@ -241,7 +331,9 @@ fun TaskEditorDialog(
                         colorArgb = selectedColor,
                         dueEpochDay = dueEpochDay,
                         dueTimeMinutes = dueTimeMinutes,
-                        repeatType = repeatType
+                        repeatType = repeatType,
+                        repeatDaysOfWeek = if (repeatType == TaskRepeatType.WEEKLY) repeatDaysOfWeek else emptySet(),
+                        repeatDayOfMonth = if (repeatType == TaskRepeatType.MONTHLY) repeatDayOfMonth else null
                     )
                     onSave(saved)
                 }
@@ -286,10 +378,12 @@ fun TaskEditorDialog(
                 TextButton(
                     onClick = {
                         datePickerState.selectedDateMillis?.let { millis ->
-                            dueEpochDay = Instant.ofEpochMilli(millis)
-                                .atZone(ZoneOffset.UTC)
-                                .toLocalDate()
-                                .toEpochDay()
+                            onDueDateChanged(
+                                Instant.ofEpochMilli(millis)
+                                    .atZone(ZoneOffset.UTC)
+                                    .toLocalDate()
+                                    .toEpochDay()
+                            )
                         }
                         showDatePicker = false
                     }
@@ -331,6 +425,63 @@ fun TaskEditorDialog(
             },
             dismissButton = {
                 TextButton(onClick = { showTimePicker = false }) {
+                    Text(strings.cancel)
+                }
+            }
+        )
+    }
+
+    if (showDayOfMonthPicker) {
+        AlertDialog(
+            onDismissRequest = { showDayOfMonthPicker = false },
+            title = { Text(strings.chooseDayOfMonthTitle) },
+            text = {
+                @OptIn(ExperimentalLayoutApi::class)
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    (1..31).forEach { day ->
+                        val isSelected = repeatDayOfMonth == day
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (isSelected) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.surfaceVariant
+                                )
+                                .clickable {
+                                    repeatDayOfMonth = day
+                                    if (dueEpochDay != null) {
+                                        val base = LocalDate.ofEpochDay(dueEpochDay!!)
+                                        val ym = YearMonth.from(base)
+                                        val candidate = ym.atDay(minOf(day, ym.lengthOfMonth()))
+                                        dueEpochDay = if (!candidate.isBefore(base)) {
+                                            candidate.toEpochDay()
+                                        } else {
+                                            val nextYm = ym.plusMonths(1)
+                                            nextYm.atDay(minOf(day, nextYm.lengthOfMonth())).toEpochDay()
+                                        }
+                                    }
+                                    showDayOfMonthPicker = false
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = day.toString(),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary
+                                else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showDayOfMonthPicker = false }) {
                     Text(strings.cancel)
                 }
             }

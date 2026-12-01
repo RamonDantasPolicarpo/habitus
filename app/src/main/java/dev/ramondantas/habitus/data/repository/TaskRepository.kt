@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -38,11 +39,11 @@ class TaskRepository(
                         if (isVisibleOnDay(task, date)) task else null
                     } else {
                         val completedOnDay = task.id in completedTaskIdsForDay
-                        val due = task.dueEpochDay
-                        val visible = completedOnDay || due == null || due <= targetEpochDay
-                        if (!visible) null
-                        else if (completedOnDay) task.copy(isCompleted = true)
-                        else task
+                        when {
+                            completedOnDay -> task.copy(dueEpochDay = targetEpochDay, isCompleted = true)
+                            task.occursOn(date) -> task.copy(dueEpochDay = targetEpochDay, isCompleted = false)
+                            else -> null
+                        }
                     }
                 }
         }
@@ -89,12 +90,36 @@ class TaskRepository(
     }
 
     suspend fun saveTask(task: TaskItem): TaskItem {
-        val sanitized = task.copy(
-            title = task.title.trim(),
+        val normalized = normalizeRecurrence(task)
+        val sanitized = normalized.copy(
+            title = normalized.title.trim(),
             updatedAtMillis = System.currentTimeMillis()
         )
         taskDao.upsertTask(sanitized.toEntity())
         return sanitized
+    }
+
+    private fun normalizeRecurrence(task: TaskItem): TaskItem {
+        val base = when (task.repeatType) {
+            TaskRepeatType.NONE, TaskRepeatType.DAILY -> task.copy(
+                repeatDaysOfWeek = emptySet(),
+                repeatDayOfMonth = null
+            )
+            TaskRepeatType.WEEKLY -> task.copy(
+                repeatDaysOfWeek = task.effectiveRepeatDays(),
+                repeatDayOfMonth = null
+            )
+            TaskRepeatType.MONTHLY -> task.copy(
+                repeatDaysOfWeek = emptySet(),
+                repeatDayOfMonth = task.effectiveRepeatDayOfMonth()
+            )
+        }
+        val alignedDue = if (base.repeatType != TaskRepeatType.NONE && base.dueEpochDay != null) {
+            base.firstOccurrenceOnOrAfter(LocalDate.ofEpochDay(base.dueEpochDay))?.toEpochDay()
+        } else {
+            base.dueEpochDay
+        }
+        return base.copy(dueEpochDay = alignedDue)
     }
 
     suspend fun deleteTask(taskId: String) {
@@ -132,15 +157,18 @@ class TaskRepository(
                 taskDao.deleteCompletionForDay(task.id, date.toEpochDay())
             }
         } else {
+            val persisted = taskDao.observeActiveTasks().first()
+                .find { it.id == task.id }?.toDomain() ?: task
             val targetEpochDay = date.toEpochDay()
-            val alreadyCompletedToday = task.isCompleted || taskDao.observeCompletions().first().any {
+            val alreadyCompletedOnDay = taskDao.observeCompletions().first().any {
                 it.taskId == task.id && it.completedEpochDay == targetEpochDay
             }
-            if (alreadyCompletedToday) {
+            if (alreadyCompletedOnDay) {
                 taskDao.deleteCompletionForDay(task.id, targetEpochDay)
+                val revertedDue = persisted.dueEpochDay?.let { minOf(it, targetEpochDay) } ?: targetEpochDay
                 taskDao.upsertTask(
-                    task.copy(
-                        dueEpochDay = targetEpochDay,
+                    persisted.copy(
+                        dueEpochDay = revertedDue,
                         isCompleted = false,
                         completedAtMillis = null,
                         updatedAtMillis = now
@@ -155,11 +183,11 @@ class TaskRepository(
                         completedAtMillis = now
                     )
                 )
-                val baseDate = task.dueEpochDay?.let(LocalDate::ofEpochDay) ?: date
-                val nextDue = task.repeatType.nextOccurrence(baseDate) ?: date
+                val nextDue = persisted.nextOccurrenceAfter(date)?.toEpochDay() ?: targetEpochDay
+                val updatedDue = persisted.dueEpochDay?.let { maxOf(it, nextDue) } ?: nextDue
                 taskDao.upsertTask(
-                    task.copy(
-                        dueEpochDay = nextDue.toEpochDay(),
+                    persisted.copy(
+                        dueEpochDay = updatedDue,
                         isCompleted = false,
                         completedAtMillis = now,
                         updatedAtMillis = now
@@ -196,6 +224,11 @@ private fun TaskEntity.toDomain(): TaskItem = TaskItem(
     dueEpochDay = dueEpochDay,
     dueTimeMinutes = dueTimeMinutes,
     repeatType = TaskRepeatType.entries.find { it.name == repeatType } ?: TaskRepeatType.NONE,
+    repeatDaysOfWeek = repeatDaysCsv
+        .split(",")
+        .mapNotNull { token -> token.trim().takeIf { it.isNotEmpty() }?.let { runCatching { DayOfWeek.valueOf(it) }.getOrNull() } }
+        .toSet(),
+    repeatDayOfMonth = repeatDayOfMonth,
     isCompleted = isCompleted,
     completedAtMillis = completedAtMillis,
     createdAtMillis = createdAtMillis,
@@ -210,6 +243,8 @@ private fun TaskItem.toEntity(): TaskEntity = TaskEntity(
     dueEpochDay = dueEpochDay,
     dueTimeMinutes = dueTimeMinutes,
     repeatType = repeatType.name,
+    repeatDaysCsv = repeatDaysOfWeek.sortedBy { it.value }.joinToString(",") { it.name },
+    repeatDayOfMonth = repeatDayOfMonth,
     isCompleted = isCompleted,
     completedAtMillis = completedAtMillis,
     createdAtMillis = createdAtMillis,
