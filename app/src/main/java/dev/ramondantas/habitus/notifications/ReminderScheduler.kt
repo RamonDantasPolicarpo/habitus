@@ -73,7 +73,7 @@ class ReminderScheduler(private val context: Context) {
             "Sessão do cronômetro concluída"
         }
         val notification = NotificationCompat.Builder(context, CHANNEL_TIMER_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Habitus Timer")
             .setContentText(contentText)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -206,7 +206,7 @@ class ReminderScheduler(private val context: Context) {
         )
 
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(if (isHabit) "Scheduled habit reminder" else "Scheduled task reminder")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
