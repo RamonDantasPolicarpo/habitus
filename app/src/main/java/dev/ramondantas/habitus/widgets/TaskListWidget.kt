@@ -164,10 +164,9 @@ private fun TaskListContent(
                         cornerRadiusPx = 9f * density
                     )
                     val checkboxBitmap = WidgetBitmapRenderer.renderTaskCheckboxBitmap(
-                        sizePx = (30f * density).toInt(),
-                        borderColor = taskColorInt,
-                        fillColor = palette.surfaceVariantArgb,
-                        cornerRadiusPx = 9f * density
+                        sizePx = (28f * density).toInt(),
+                        borderColor = palette.trackArgb,
+                        fillColor = android.graphics.Color.TRANSPARENT
                     )
 
                     Row(
@@ -220,8 +219,8 @@ private fun TaskListContent(
                             contentDescription = task.title,
                             contentScale = ContentScale.Fit,
                             modifier = GlanceModifier
-                                .size(30.dp)
-                                .cornerRadius(9.dp)
+                                .size(28.dp)
+                                .cornerRadius(14.dp)
                                 .clickable(
                                     actionRunCallback<ToggleTaskWidgetAction>(
                                         actionParametersOf(WidgetActionParams.TaskId to task.id)

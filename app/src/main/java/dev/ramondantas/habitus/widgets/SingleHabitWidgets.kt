@@ -146,8 +146,10 @@ private fun SingleHabitContent(
                     snapshot = snapshot,
                     palette = palette
                 )
+                val estTextWidthDp = (progress.habit.name.length * 7.5f + statsText.length * 7f).coerceAtLeast(80f)
+                val barWidthDp = (heatmapWidthDp - estTextWidthDp - 16f).coerceAtLeast(48f)
                 val progressBarBitmap = WidgetBitmapRenderer.renderHorizontalProgressBarBitmap(
-                    widthPx = (72f * density).toInt(),
+                    widthPx = (barWidthDp * density).toInt(),
                     heightPx = (5f * density).toInt(),
                     fraction = if (progress.habit.trackingType == dev.ramondantas.habitus.domain.model.TrackingType.SINCE) {
                         snapshot.quitFraction

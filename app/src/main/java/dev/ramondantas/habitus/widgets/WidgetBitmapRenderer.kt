@@ -265,11 +265,18 @@ object WidgetBitmapRenderer {
         val r = safeSize * 0.24f
 
         if (isRepeating) {
-            canvas.drawArc(RectF(cx - r, cy - r, cx + r, cy + r), -40f, 260f, false, iconPaint)
-            val tx = cx + r * 0.72f
-            val ty = cy - r * 0.72f
-            canvas.drawLine(tx, ty, tx - r * 0.45f, ty, iconPaint)
-            canvas.drawLine(tx, ty, tx, ty + r * 0.45f, iconPaint)
+            // Two clean opposing arcs with arrowheads (matching Repeat icon)
+            val arcRect = RectF(cx - r, cy - r, cx + r, cy + r)
+            canvas.drawArc(arcRect, -155f, 130f, false, iconPaint)
+            canvas.drawArc(arcRect, 25f, 130f, false, iconPaint)
+            val topRightX = cx + r * 0.88f
+            val topRightY = cy - r * 0.42f
+            canvas.drawLine(topRightX, topRightY, topRightX - r * 0.42f, topRightY - r * 0.1f, iconPaint)
+            canvas.drawLine(topRightX, topRightY, topRightX + r * 0.08f, topRightY - r * 0.45f, iconPaint)
+            val botLeftX = cx - r * 0.88f
+            val botLeftY = cy + r * 0.42f
+            canvas.drawLine(botLeftX, botLeftY, botLeftX + r * 0.42f, botLeftY + r * 0.1f, iconPaint)
+            canvas.drawLine(botLeftX, botLeftY, botLeftX - r * 0.08f, botLeftY + r * 0.45f, iconPaint)
         } else {
             val path = Path().apply {
                 moveTo(cx - r * 0.85f, cy + r * 0.05f)
@@ -284,28 +291,28 @@ object WidgetBitmapRenderer {
     fun renderTaskCheckboxBitmap(
         sizePx: Int,
         borderColor: Int,
-        fillColor: Int,
-        cornerRadiusPx: Float
+        fillColor: Int
     ): Bitmap {
         val safeSize = sizePx.coerceAtLeast(24)
         val bitmap = Bitmap.createBitmap(safeSize, safeSize, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val stroke = (safeSize * 0.08f).coerceIn(2.5f, 4.5f)
-        val inset = stroke / 2f
-        val rect = RectF(inset, inset, safeSize - inset, safeSize - inset)
+        val cx = safeSize / 2f
+        val cy = safeSize / 2f
+        val radius = (safeSize / 2f) - stroke
 
         val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.FILL
             color = fillColor
         }
-        canvas.drawRoundRect(rect, cornerRadiusPx, cornerRadiusPx, fillPaint)
+        canvas.drawCircle(cx, cy, radius, fillPaint)
 
         val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = stroke
             color = borderColor
         }
-        canvas.drawRoundRect(rect, cornerRadiusPx, cornerRadiusPx, strokePaint)
+        canvas.drawCircle(cx, cy, radius, strokePaint)
         return bitmap
     }
 

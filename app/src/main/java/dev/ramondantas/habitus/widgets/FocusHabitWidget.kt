@@ -101,14 +101,6 @@ private fun FocusHabitContent(
                 modifier = GlanceModifier.fillMaxSize(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                val density = context.resources.displayMetrics.density
-                val barBitmap = WidgetBitmapRenderer.renderHorizontalProgressBarBitmap(
-                    widthPx = (80f * density).toInt(),
-                    heightPx = (4f * density).toInt(),
-                    fraction = next.fraction,
-                    activeColor = next.habit.colorArgb.toInt(),
-                    trackColor = palette.trackArgb
-                )
                 Column(
                     modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
                     verticalAlignment = Alignment.CenterVertically
@@ -122,6 +114,7 @@ private fun FocusHabitContent(
                             fontWeight = FontWeight.Medium
                         )
                     )
+                    Spacer(GlanceModifier.height(3.dp))
                     Text(
                         text = next.habit.name,
                         maxLines = 1,
@@ -132,19 +125,12 @@ private fun FocusHabitContent(
                         )
                     )
                     Spacer(GlanceModifier.height(3.dp))
-                    androidx.glance.Image(
-                        provider = androidx.glance.ImageProvider(barBitmap),
-                        contentDescription = null,
-                        contentScale = androidx.glance.layout.ContentScale.FillBounds,
-                        modifier = GlanceModifier.fillMaxWidth().height(4.dp)
-                    )
-                    Spacer(GlanceModifier.height(2.dp))
                     Text(
                         text = "${next.loggedAmount}/${next.targetAmount}",
                         maxLines = 1,
                         style = TextStyle(
                             color = ColorProvider(Color(palette.textSecondaryArgb)),
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Medium
                         )
                     )
